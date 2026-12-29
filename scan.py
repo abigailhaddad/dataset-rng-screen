@@ -1,11 +1,15 @@
-"""Screen new Mendeley Data datasets for columns that match a seeded random number generator.
+"""Screen new datasets in public repositories for columns that match a seeded random number generator.
 
 Lists datasets whose description mentions patients, participants, students, surveys or the like, newest first, skips those already in checked.csv,
 downloads their tables one request at a time and adds to checked.csv and hits.csv after each dataset.
 Stops with an error as soon as a site refuses (403 or 429).
 
-Run:  python scan.py --minutes 320
-      python scan.py --datasets 10
+Run:  python scan.py --site mendeley --datasets 10
+      python scan.py --site zenodo --minutes 320
+
+The scheduled job lists the datasets of all sites first, one site after the other, because they share DataCite:
+      python scan.py --site zenodo --save-list lists
+      python scan.py --site zenodo --use-list lists --results results/zenodo
 """
 import argparse
 import csv
@@ -22,20 +26,23 @@ from collections import namedtuple
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.client import HTTPException
+from itertools import islice
 from pathlib import Path
 
 from detector import find_match
 from tables import READABLE_TYPES, UNREADABLE_TYPES, read_tables
 
 HERE = Path(__file__).resolve().parent
-CHECKED, HITS = HERE / "checked.csv", HERE / "hits.csv"
 CHECKED_FIELDS = ["doi", "date", "files", "columns", "status"]
 HITS_FIELDS = ["doi", "title", "file", "column", "rows", "generator", "detail", "review"]
 
 DATACITE = "https://api.datacite.org/dois"
 MENDELEY = "https://data.mendeley.com/public-api/datasets"
+ZENODO = "https://zenodo.org"
 PAGE_SIZE = 1000
+LIST_LENGTH = 4000   # more than one run gets through
 SECONDS_BETWEEN_REQUESTS = 2.5
+SECONDS_BETWEEN_REQUESTS_TO = {"zenodo.org": 10}   # from its robots.txt
 SECONDS_PER_FILE = 240
 MAX_LIST_BYTES = 100_000_000
 MAX_FILE_BYTES = 10_000_000
@@ -46,7 +53,8 @@ MAX_FAILURES_IN_A_ROW = 5
 NOT_DATA = re.compile(r"read.?me|codebook|dictionary", re.I)
 SAYS_GENERATED = re.compile(r"synthetic|simulat", re.I)
 
-Dataset = namedtuple("Dataset", "id version title description")
+Dataset = namedtuple("Dataset", "doi id version title description")
+Site = namedtuple("Site", "prefix parse_doi list_files")
 FileResult = namedtuple("FileResult", "columns hits problem")
 
 
@@ -72,7 +80,8 @@ _last_request = {}
 
 
 def wait_turn(host):
-    pause = _last_request.get(host, 0) + SECONDS_BETWEEN_REQUESTS - time.monotonic()
+    seconds = SECONDS_BETWEEN_REQUESTS_TO.get(host, SECONDS_BETWEEN_REQUESTS)
+    pause = _last_request.get(host, 0) + seconds - time.monotonic()
     if pause > 0:
         time.sleep(pause)
 
@@ -103,39 +112,59 @@ def fetch(url, max_bytes):
 
 # ---- which datasets ----
 
-def listing_page(before):
+def listing_page(prefix, before):
     """Up to PAGE_SIZE DataCite records created at or before a time, newest first."""
     query = f"descriptions.description:(patients OR participants OR respondents OR students OR survey OR subjects OR volunteers OR clinical) AND created:[* TO {before}]"
-    parameters = {"prefix": "10.17632", "resource-type-id": "dataset", "sort": "-created", "page[size]": PAGE_SIZE,
+    parameters = {"prefix": prefix, "resource-type-id": "dataset", "sort": "-created", "page[size]": PAGE_SIZE,
                   "query": query}
     return json.loads(fetch(f"{DATACITE}?{urllib.parse.urlencode(parameters)}", MAX_LIST_BYTES))["data"]
 
 
-def parse_record(record):
+def mendeley_doi(doi, related):
+    found = re.fullmatch(r"10\.17632/([a-z0-9]+)\.(\d+)", doi)
+    return found and (found[1], int(found[2]))
+
+
+def zenodo_doi(doi, related):
+    """Every version has its own number, so the id is the DOI that stands for all versions. The version is always 1."""
+    if not re.fullmatch(r"10\.5281/zenodo\.\d+", doi) or any(r["relationType"] == "HasVersion" for r in related):
+        return None
+    parents = [r["relatedIdentifier"].lower() for r in related if r["relationType"] == "IsVersionOf"]
+    return next((p for p in parents if p.startswith("10.5281/zenodo.")), doi), 1
+
+
+def parse_record(site, record):
     """A Dataset, or None for the extra record that stands for all versions of a dataset."""
-    found = re.fullmatch(r"10\.17632/([a-z0-9]+)\.(\d+)", record["id"])
+    attributes = record["attributes"]
+    found = site.parse_doi(record["id"], attributes["relatedIdentifiers"])
     if not found:
         return None
-    attributes = record["attributes"]
     description = " ".join(d.get("description") or "" for d in attributes["descriptions"])
-    return Dataset(found[1], int(found[2]), html.unescape(attributes["titles"][0]["title"]), description)
+    return Dataset(record["id"], *found, html.unescape(attributes["titles"][0]["title"]), description)
 
 
-def new_datasets(checked):
-    """Datasets not yet checked, newest first. checked: dataset id -> newest version checked; updated as we go.
+def new_datasets(site, checked):
+    """Datasets not yet checked, newest first. checked: the DOIs in checked.csv.
 
-    DataCite stops at 10,000 records per query, so each page starts from the date the last one ended.
+    DataCite stops at 10,000 records per query, so each page starts from the date the last one ended. The newest
+    version of a dataset comes first, so once an id has been seen, its older versions are passed over.
     """
+    seen = {}
+    for doi in checked:
+        if doi.startswith(site.prefix + "/"):
+            dataset, version = site.parse_doi(doi, [])
+            seen[dataset] = max(seen.get(dataset, 0), version)
     before = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     first = True
     while True:
-        records = listing_page(before)
+        records = listing_page(site.prefix, before)
         if first and not records:
             raise Unexpected("DataCite listed no datasets at all")
         first = False
-        for dataset in filter(None, map(parse_record, records)):
-            if checked.get(dataset.id, 0) < dataset.version:
-                checked[dataset.id] = dataset.version
+        for dataset in filter(None, (parse_record(site, record) for record in records)):
+            is_new = seen.get(dataset.id, 0) < dataset.version and dataset.doi not in checked
+            seen[dataset.id] = max(seen.get(dataset.id, 0), dataset.version)
+            if is_new:
                 yield dataset
         oldest = records[-1]["attributes"]["created"] if records else before
         if len(records) < PAGE_SIZE or oldest == before:
@@ -155,7 +184,7 @@ def mendeley_list(path):
     raise Unexpected(f"file list not available ({code})")   # {"error": 403} means this one dataset's files are closed
 
 
-def list_files(dataset):
+def mendeley_files(dataset):
     """(name, size, link) of every file, and whether some folders were left out."""
     def files_in(folder):
         return mendeley_list(f"{dataset.id}/files?folder_id={folder}&version={dataset.version}")
@@ -164,6 +193,22 @@ def list_files(dataset):
     for folder in folders[:MAX_FOLDERS]:
         files += files_in(folder)
     return [(f["filename"], f["size"], f["content_details"]["download_url"]) for f in files], len(folders) > MAX_FOLDERS
+
+
+def zenodo_files(dataset):
+    number = dataset.doi.rpartition(".")[2]
+    # Zenodo answers 403 for the files of a closed record, so look first whether the record is open.
+    query = {"verb": "GetRecord", "identifier": f"oai:zenodo.org:{number}", "metadataPrefix": "oai_datacite"}
+    record = fetch(f"{ZENODO}/oai2d?{urllib.parse.urlencode(query)}", MAX_LIST_BYTES).decode("utf-8")
+    access = re.findall(r'rightsURI="info:eu-repo/semantics/(\w+)"', record)
+    if access != ["openAccess"]:
+        raise Unexpected(f"files not open ({', '.join(access) or 'no access statement'})")
+    answer = json.loads(fetch(f"{ZENODO}/api/records/{number}/files", MAX_LIST_BYTES))
+    return [(f["key"], f["size"], f["links"]["content"]) for f in answer["entries"]], False
+
+
+SITES = {"mendeley": Site("10.17632", mendeley_doi, mendeley_files),
+         "zenodo": Site("10.5281", zenodo_doi, zenodo_files)}
 
 
 def choose_files(files):
@@ -221,10 +266,10 @@ def status_of(files, problems):
     return "checked" if files else "no tables"
 
 
-def check_dataset(dataset):
+def check_dataset(site, dataset):
     """Returns the row for checked.csv and the rows for hits.csv."""
-    doi = f"10.17632/{dataset.id}.{dataset.version}"
-    files, more_folders = list_files(dataset)
+    doi = dataset.doi
+    files, more_folders = site.list_files(dataset)
     chosen, problems = choose_files(files)
     problems += ["more folders than the limit"] if more_folders else []
     note = "; description mentions synthetic or simulated" \
@@ -260,39 +305,52 @@ def append_rows(path, fields, rows):
         writer.writerows([[cell(value) for value in row] for row in rows])
 
 
-def read_checked():
-    """Dataset id -> newest version checked."""
-    checked = {}
-    if CHECKED.exists():
-        with open(CHECKED, newline="", encoding="utf-8") as handle:
-            for row in csv.DictReader(handle):
-                dataset, version = row["doi"].removeprefix("10.17632/").split(".")
-                checked[dataset] = max(checked.get(dataset, 0), int(version))
-    return checked
+def read_rows(path):
+    if not path.exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
 
 
-def save(checked, hits):
-    append_rows(HITS, HITS_FIELDS, hits)
-    append_rows(CHECKED, CHECKED_FIELDS, [checked])
+def checked_dois(folder):
+    return {row["doi"] for row in read_rows(folder / "checked.csv")}
+
+
+def save(folder, checked, hits):
+    append_rows(folder / "hits.csv", HITS_FIELDS, hits)
+    append_rows(folder / "checked.csv", CHECKED_FIELDS, checked)
+
+
+# ---- the list of datasets ----
+
+def save_list(folder, name):
+    datasets = list(islice(new_datasets(SITES[name], checked_dois(HERE)), LIST_LENGTH))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(datasets), encoding="utf-8")
+    print(f"{name}: {len(datasets)} datasets to check")
+
+
+def read_list(folder, name):
+    return [Dataset(*values) for values in json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))]
 
 
 # ---- the run ----
 
-def run(minutes, limit):
+def run(site, datasets, folder, minutes, limit):
     """Check datasets until the time or the limit is used up. Returns a list of things that went wrong."""
     end = time.monotonic() + minutes * 60
     wrong, done, failures = [], 0, 0
-    for dataset in new_datasets(read_checked()):
+    for dataset in datasets:
         if time.monotonic() > end or done == limit:
             break
-        doi = f"10.17632/{dataset.id}.{dataset.version}"
+        doi = dataset.doi
         try:
-            checked, hits = check_dataset(dataset)
+            checked, hits = check_dataset(site, dataset)
         except Refused as error:
             if error.code == 403:
                 # May be this dataset alone. Recorded so that the next run starts with the next one; delete the row
                 # to try it again.
-                save(checked_row(doi, 0, 0, "refused"), [])
+                save(folder, [checked_row(doi, 0, 0, "refused")], [])
             raise SystemExit(f"stopped at {doi}: {error}")
         except Unexpected as error:
             checked, hits = checked_row(doi, 0, 0, f"not fully checked: {error}"), []
@@ -304,7 +362,7 @@ def run(minutes, limit):
             if failures == MAX_FAILURES_IN_A_ROW:
                 raise SystemExit(f"stopped: {failures} datasets in a row could not be fetched")
             continue
-        save(checked, hits)
+        save(folder, [checked], hits)
         done, failures = done + 1, 0
         status = checked[-1]
         if "error " in status:
@@ -315,11 +373,21 @@ def run(minutes, limit):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Screen new Mendeley Data datasets.")
+    parser = argparse.ArgumentParser(description="Screen new datasets of one site.")
+    parser.add_argument("--site", choices=SITES, required=True)
     parser.add_argument("--minutes", type=float, default=320, help="start no new dataset after this long")
     parser.add_argument("--datasets", type=int, default=-1, help="stop after this many datasets")
+    parser.add_argument("--save-list", type=Path, metavar="FOLDER", help="only list the datasets to check")
+    parser.add_argument("--use-list", type=Path, metavar="FOLDER", help="check the datasets of a saved list")
+    parser.add_argument("--results", type=Path, metavar="FOLDER", default=HERE, help="where to write the CSV files")
     arguments = parser.parse_args()
-    wrong = run(arguments.minutes, arguments.datasets)
+    if arguments.save_list:
+        save_list(arguments.save_list, arguments.site)
+        return
+    arguments.results.mkdir(parents=True, exist_ok=True)
+    datasets = read_list(arguments.use_list, arguments.site) if arguments.use_list \
+        else new_datasets(SITES[arguments.site], checked_dois(HERE))
+    wrong = run(SITES[arguments.site], datasets, arguments.results, arguments.minutes, arguments.datasets)
     if wrong:
         sys.exit("finished, with problems:\n" + "\n".join(wrong))
 

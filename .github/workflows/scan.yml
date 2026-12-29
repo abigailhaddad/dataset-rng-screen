@@ -10,34 +10,93 @@ on:
         default: "320"
 
 permissions:
-  contents: write
+  contents: read
 
-# One job, one run at a time, and no matrix: parallel jobs would send several requests at once to Mendeley and DataCite.
+# One run at a time. In a run, each site has one job, so each site gets one request at a time. DataCite lists the datasets
+# of every site, so one job makes all the lists. One job commits, so the scans cannot overwrite each other's results.
 concurrency:
   group: scan
   cancel-in-progress: false
 
 jobs:
-  scan:
+  list:
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}   # with the rows of a run that ended while this one waited
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest
-      - name: Scan
-        id: scan
-        env:
+      - run: python scan.py --site mendeley --save-list lists
+      - run: python scan.py --site zenodo --save-list lists
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lists
+          path: lists
+          if-no-files-found: error
+          retention-days: 3
+
+  scan:
+    needs: list
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [mendeley, zenodo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}   # with the rows of a run that ended while this one waited
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: lists
+          path: lists
+      - env:
           MINUTES: ${{ inputs.minutes || '320' }}
-        run: python scan.py --minutes "$MINUTES"
-      # Saves what was checked even when the scan stopped with an error. The job still shows as failed.
+          SITE: ${{ matrix.site }}
+        run: python scan.py --site "$SITE" --use-list lists --results "results/$SITE" --minutes "$MINUTES"
+      # Keeps what was checked even when the scan stopped with an error. The job still shows as failed.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: results-${{ matrix.site }}
+          path: results/${{ matrix.site }}
+          retention-days: 14
+
+  save:
+    needs: [list, scan]
+    if: always() && needs.list.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}   # with the rows of a run that ended while this one waited
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: results-*
+          path: results
       - name: Update the README and commit
-        if: always() && steps.scan.outcome != 'skipped'
         run: |
+          python merge.py results
           python build_readme.py
           git add README.md
           for file in checked.csv hits.csv; do if [ -f "$file" ]; then git add "$file"; fi; done

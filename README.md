@@ -40,7 +40,7 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
     pip install -r requirements.txt
     python repro_lung.py
     python repro_sleep.py
-    python scan.py --datasets 10
+    python scan.py --site zenodo --datasets 10
     python build_readme.py
     python -m unittest
 
@@ -48,8 +48,9 @@ Each repro script downloads its dataset and rebuilds it. You can also pass the p
 
 ## The scan
 
-`scan.py` lists [Mendeley Data](https://data.mendeley.com) datasets whose description mentions patients,
-participants, students, surveys or the like, newest first, and works back through older ones. It writes `checked.csv` and `hits.csv`.
+`scan.py` lists datasets in [Mendeley Data](https://data.mendeley.com) and [Zenodo](https://zenodo.org) whose
+description mentions patients, participants, students, surveys or the like, newest first, and works back through older
+ones. It writes `checked.csv` and `hits.csv`.
 
 A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 98% of them equal to the generator's
 output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone
