@@ -1,30 +1,56 @@
 # Datasets that a random number generator can reproduce
 
-Two public datasets described as collected from patients can be rebuilt, value for value, from NumPy seed 42.
+Some public datasets about patients or study participants have columns that match, row for row, what a random number
+generator gives from a common seed. This repo rebuilds the ones below and checks new datasets every day.
 
-Found with Claude Code and checked with
+Found with Claude Code. The two datasets below were also checked with
 [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector) from the Metascience
-Observatory.
+Observatory, which is the broader tool for this.
+
+A match shows how numbers can be made, not who made them or why.
+
+## Results
+
+This section is written by `build_readme.py` from what the runs found.
+
+<!-- results -->
+
+### Development, Validation and Reliability of Sleep Disability Questionnaire in Individuals with Chronic Low Back Pain: A Data Set
+
+[10.17632/567km2drbn.1](https://doi.org/10.17632/567km2drbn.1): 5 of 41 columns match on all 149 rows, from NumPy RandomState seed 42. Run `python repro_sleep.py`.
+
+Columns: age\_years, sex, height\_cm, weight\_kg, bmi\_kg\_m2.
+
+### A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh
+
+[10.17632/wzzxjs8gww.1](https://doi.org/10.17632/wzzxjs8gww.1): 14 of 17 columns match on all 1,782 rows, from NumPy RandomState seed 42. Run `python repro_lung.py`.
+
+Columns: age, gender, hospital, cancer\_stage, family\_history, smoking\_status, bmi, cholesterol\_level, hypertension, asthma, cirrhosis, other\_cancer, treatment\_type, survived.
+
+A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
+
+<!-- /results -->
 
 ## Run
 
     pip install -r requirements.txt
     python repro_lung.py
     python repro_sleep.py
+    python scan.py --datasets 10
+    python build_readme.py
+    python -m unittest
 
-Each script downloads the dataset and rebuilds it. You can also pass the path to a copy you already have.
+Each repro script downloads its dataset and rebuilds it. You can also pass the path to a copy you already have.
 
-## Lung cancer records
+## The daily scan
 
-[10.17632/wzzxjs8gww.1](https://doi.org/10.17632/wzzxjs8gww.1): 1,782 patients from four hospitals in Dhaka.
+`scan.py` lists [Mendeley Data](https://data.mendeley.com) datasets whose description mentions patients or
+participants, newest first, and works back through older ones. It writes `checked.csv` and `hits.csv`.
 
-14 of 17 columns, including age, cancer stage, treatment and survival, match on every row. The two date columns don't.
-A [PLOS One paper](https://doi.org/10.1371/journal.pone.0359406) analyzes the file as real patient records.
+A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 98% of them equal to the generator's
+output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone
+doesn't count. This page names a dataset from the scan only after someone replaces `unreviewed` in the `review` column
+of `hits.csv` with what they found (`not a match` keeps it off).
 
-## Sleep disability questionnaire
-
-[10.17632/567km2drbn.1](https://doi.org/10.17632/567km2drbn.1): patients with low back pain.
-
-Age, sex, height, weight and BMI match on all 149 rows.
-
-A match shows how numbers can be made, not who made them or why.
+It tries common seeds in NumPy and Python's `random`, so no hit doesn't mean a dataset is real. It sends one request at
+a time to each site, and stops with an error if a site refuses.

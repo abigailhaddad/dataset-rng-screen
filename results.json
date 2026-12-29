@@ -1,0 +1,41 @@
+{
+  "10.17632/wzzxjs8gww.1": {
+    "title": "A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh",
+    "script": "repro_lung.py",
+    "generator": "NumPy RandomState",
+    "seed": 42,
+    "rows": 1782,
+    "columns": 17,
+    "matches": {
+      "age": 1782,
+      "gender": 1782,
+      "hospital": 1782,
+      "cancer_stage": 1782,
+      "family_history": 1782,
+      "smoking_status": 1782,
+      "bmi": 1782,
+      "cholesterol_level": 1782,
+      "hypertension": 1782,
+      "asthma": 1782,
+      "cirrhosis": 1782,
+      "other_cancer": 1782,
+      "treatment_type": 1782,
+      "survived": 1782
+    }
+  },
+  "10.17632/567km2drbn.1": {
+    "title": "Development, Validation and Reliability of Sleep Disability Questionnaire in Individuals with Chronic Low Back Pain: A Data Set",
+    "script": "repro_sleep.py",
+    "generator": "NumPy RandomState",
+    "seed": 42,
+    "rows": 149,
+    "columns": 41,
+    "matches": {
+      "age_years": 149,
+      "sex": 149,
+      "height_cm": 149,
+      "weight_kg": 149,
+      "bmi_kg_m2": 149
+    }
+  }
+}

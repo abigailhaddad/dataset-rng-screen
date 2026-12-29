@@ -10,6 +10,7 @@ Run:     python repro_lung.py                       downloads the file, then che
 Only the number of rows is taken from the file. The ranges, category orders and percentages below were found by working
 backwards from it. The columns are drawn one after another from a single run of the generator, with nothing skipped.
 The same code is then run with other seeds as a check that the match is not chance.
+The result is saved in results.json.
 
 Not rebuilt: diagnosis_date and end_treatment_date. Not tested: id (1, 2, 3...) and country (always Bangladesh).
 """
@@ -22,6 +23,9 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
+from results import save_result
+
+DOI = "10.17632/wzzxjs8gww.1"
 SHA256 = "369b62dbb6c45693814af70ab7c2452c5117fca790c938ad4b80ca127cf63927"
 SEED, OTHER_SEEDS = 42, [s for s in range(1000) if s != 42]
 FILES = "https://data.mendeley.com/public-api/datasets/wzzxjs8gww/files?folder_id=root&version=1"
@@ -102,6 +106,7 @@ def main():
     columns = ["age", "gender", "cancer_stage", "bmi", "cholesterol_level", "treatment_type", "survived"]
     print(data[columns].head().to_string(index=False))
     print(pd.DataFrame(rebuild(n, SEED))[columns].head().to_string(index=False))
+    save_result(DOI, "repro_lung.py", "NumPy RandomState", SEED, n, data.shape[1] - 1, found)   # - 1: the row id is not counted
 
 
 if __name__ == "__main__":

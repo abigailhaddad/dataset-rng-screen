@@ -1,0 +1,49 @@
+name: Daily scan
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to scan for
+        default: "120"
+
+permissions:
+  contents: write
+
+# One job, one run at a time, and no matrix: parallel jobs would send several requests at once to Mendeley and DataCite.
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest
+      - name: Scan
+        id: scan
+        env:
+          MINUTES: ${{ inputs.minutes || '120' }}
+        run: python scan.py --minutes "$MINUTES"
+      # Saves what was checked even when the scan stopped with an error. The job still shows as failed.
+      - name: Update the README and commit
+        if: always() && steps.scan.outcome != 'skipped'
+        run: |
+          python build_readme.py
+          git add README.md
+          for file in checked.csv hits.csv; do if [ -f "$file" ]; then git add "$file"; fi; done
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Daily scan"
+          git pull --rebase
+          git push

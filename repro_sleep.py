@@ -9,6 +9,7 @@ Run:     python repro_sleep.py                        downloads the file, then c
 
 Nothing in the file is used to make the values; only the number of rows. The means and spreads below were found by
 working backwards from the file. The same code is then run with other seeds as a check that the match is not chance.
+The result is saved in results.json.
 """
 import hashlib
 import io
@@ -19,6 +20,9 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
+from results import save_result
+
+DOI = "10.17632/567km2drbn.1"
 SHA256 = "8a0305595a697c47ab7114c81da4bb3426b04935071b6f06211231b5dffe0403"
 SEED, OTHER_SEEDS = 42, range(0, 42)
 FILES = "https://data.mendeley.com/public-api/datasets/567km2drbn/files?folder_id=root&version=1"
@@ -59,7 +63,8 @@ def rebuild(n, seed):
         height.append(round(g.normal(*((170.5, 5.8) if male else (157.2, 5.2))), 1))
         weight.append(round(g.normal(*((73.8, 8.5) if male else (62.4, 7.8))), 1))
     bmi = np.round(np.array(weight) / (np.array(height) / 100) ** 2, 2)
-    return {"age_years": age, "sex": sex, "height_cm": np.array(height), "weight_kg": np.array(weight), "bmi_kg_m2": bmi}
+    return {"age_years": age, "sex": sex, "height_cm": np.array(height), "weight_kg": np.array(weight),
+            "bmi_kg_m2": bmi}
 
 
 def matches(data, values):
@@ -84,6 +89,7 @@ def main():
     columns = list(found)
     print(data[columns].head().to_string(index=False))
     print(pd.DataFrame(rebuild(n, SEED))[columns].head().to_string(index=False))
+    save_result(DOI, "repro_sleep.py", "NumPy RandomState", SEED, n, data.shape[1], found)
 
 
 if __name__ == "__main__":
