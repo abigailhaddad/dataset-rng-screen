@@ -46,6 +46,9 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
 
 Each repro script downloads its dataset and rebuilds it. You can also pass the path to a copy you already have.
 
+`lung_cancer_data.ipynb` works out the lung cancer draws from the file itself, with charts. Download the CSV from the
+dataset page into this folder first, then `pip install jupyter matplotlib` and run all cells.
+
 ## The scan
 
 `scan.py` lists datasets in [Mendeley Data](https://data.mendeley.com) and [Zenodo](https://zenodo.org) whose
