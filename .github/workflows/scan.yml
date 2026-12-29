@@ -1,13 +1,13 @@
-name: Daily scan
+name: Scan
 
 on:
   schedule:
-    - cron: "23 4 * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
     inputs:
       minutes:
         description: Minutes to scan for
-        default: "120"
+        default: "320"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 210
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -32,7 +32,7 @@ jobs:
       - name: Scan
         id: scan
         env:
-          MINUTES: ${{ inputs.minutes || '120' }}
+          MINUTES: ${{ inputs.minutes || '320' }}
         run: python scan.py --minutes "$MINUTES"
       # Saves what was checked even when the scan stopped with an error. The job still shows as failed.
       - name: Update the README and commit
@@ -44,6 +44,6 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Daily scan"
+          git commit -m "Scan results"
           git pull --rebase
           git push

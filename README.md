@@ -1,7 +1,7 @@
 # Datasets that a random number generator can reproduce
 
 Some public datasets about patients or study participants have columns that match, row for row, what a random number
-generator gives from a common seed. This repo rebuilds the ones below and checks new datasets every day.
+generator gives from a common seed. This repo rebuilds the ones below and keeps checking more.
 
 Found with Claude Code. The two datasets below were also checked with
 [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector) from the Metascience
@@ -42,10 +42,10 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
 
 Each repro script downloads its dataset and rebuilds it. You can also pass the path to a copy you already have.
 
-## The daily scan
+## The scan
 
-`scan.py` lists [Mendeley Data](https://data.mendeley.com) datasets whose description mentions patients or
-participants, newest first, and works back through older ones. It writes `checked.csv` and `hits.csv`.
+`scan.py` lists [Mendeley Data](https://data.mendeley.com) datasets whose description mentions patients,
+participants, students, surveys or the like, newest first, and works back through older ones. It writes `checked.csv` and `hits.csv`.
 
 A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 98% of them equal to the generator's
 output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone

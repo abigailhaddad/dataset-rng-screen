@@ -62,7 +62,7 @@ def scan_section(checked, hits, rebuilt):
     columns = sum(int(row["columns"]) for row in checked)
     shown = [row for row in hits if row["doi"] not in rebuilt and row["review"] not in UNNAMED]
     waiting = {row["doi"] for row in hits if row["doi"] not in rebuilt and row["review"] == "unreviewed"}
-    lines = ["### From the daily scan", "",
+    lines = ["### From the scan", "",
              f"{len(datasets):,} datasets and {columns:,} columns checked as of {max(r['date'] for r in checked)}; "
              f"{len(datasets - complete):,} of the datasets could not be checked in full. "
              f"Besides any above, datasets with a hit waiting for review: {len(waiting):,} (listed in hits.csv)."]

@@ -1,10 +1,10 @@
 """Screen new Mendeley Data datasets for columns that match a seeded random number generator.
 
-Lists datasets whose description mentions patients or participants, newest first, skips those already in checked.csv,
+Lists datasets whose description mentions patients, participants, students, surveys or the like, newest first, skips those already in checked.csv,
 downloads their tables one request at a time and adds to checked.csv and hits.csv after each dataset.
 Stops with an error as soon as a site refuses (403 or 429).
 
-Run:  python scan.py --minutes 120
+Run:  python scan.py --minutes 320
       python scan.py --datasets 10
 """
 import argparse
@@ -105,7 +105,7 @@ def fetch(url, max_bytes):
 
 def listing_page(before):
     """Up to PAGE_SIZE DataCite records created at or before a time, newest first."""
-    query = f"descriptions.description:(patients OR participants) AND created:[* TO {before}]"
+    query = f"descriptions.description:(patients OR participants OR respondents OR students OR survey OR subjects OR volunteers OR clinical) AND created:[* TO {before}]"
     parameters = {"prefix": "10.17632", "resource-type-id": "dataset", "sort": "-created", "page[size]": PAGE_SIZE,
                   "query": query}
     return json.loads(fetch(f"{DATACITE}?{urllib.parse.urlencode(parameters)}", MAX_LIST_BYTES))["data"]
@@ -290,7 +290,7 @@ def run(minutes, limit):
             checked, hits = check_dataset(dataset)
         except Refused as error:
             if error.code == 403:
-                # May be this dataset alone. Recorded so that tomorrow's run starts with the next one; delete the row
+                # May be this dataset alone. Recorded so that the next run starts with the next one; delete the row
                 # to try it again.
                 save(checked_row(doi, 0, 0, "refused"), [])
             raise SystemExit(f"stopped at {doi}: {error}")
@@ -316,7 +316,7 @@ def run(minutes, limit):
 
 def main():
     parser = argparse.ArgumentParser(description="Screen new Mendeley Data datasets.")
-    parser.add_argument("--minutes", type=float, default=120, help="start no new dataset after this long")
+    parser.add_argument("--minutes", type=float, default=320, help="start no new dataset after this long")
     parser.add_argument("--datasets", type=int, default=-1, help="stop after this many datasets")
     arguments = parser.parse_args()
     wrong = run(arguments.minutes, arguments.datasets)
