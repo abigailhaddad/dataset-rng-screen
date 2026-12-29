@@ -29,6 +29,10 @@ Columns: age, gender, hospital, cancer\_stage, family\_history, smoking\_status,
 
 A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
+### From the scan
+
+26 datasets and 1,175 columns checked as of 2026-12-29; 12 of the datasets could not be checked in full. Besides any above, datasets with a hit waiting for review: 0 (listed in hits.csv).
+
 <!-- /results -->
 
 ## Run
