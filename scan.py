@@ -7,6 +7,7 @@ Stops with an error as soon as a site refuses (403 or 429).
 Run:  python scan.py --site mendeley --datasets 10
       python scan.py --site zenodo --minutes 320
       python scan.py --site figshare --minutes 320
+      python scan.py --recheck        download every dataset in hits.csv again and check its hits again
 
 The scheduled job lists the datasets of all sites first, one site after the other, because they share DataCite:
       python scan.py --site zenodo --save-list lists
@@ -387,6 +388,36 @@ def save(folder, checked, hits):
     append_rows(folder / "checked.csv", CHECKED_FIELDS, checked)
 
 
+# ---- hits found before ----
+
+def recheck(folder):
+    """Download every dataset in hits.csv again, run the same screen and checks, and replace its rows.
+
+    A dataset marked "not a match" is left alone. One that no longer matches keeps its rows and says so.
+    """
+    rows = read_rows(folder / "hits.csv")
+    rejected = {row["doi"] for row in rows if row["review"] == "not a match"}
+    for doi in dict.fromkeys(row["doi"] for row in rows if row["doi"] not in rejected):
+        site = next(site for site in SITES.values() if doi.startswith(site.prefix + "/"))
+        record = json.loads(fetch(f"{DATACITE}/{doi}", MAX_LIST_BYTES, LIST_SECONDS))["data"]
+        checked, hits = check_dataset(site, parse_record(site, record))
+        old = [row for row in rows if row["doi"] == doi]
+        if hits:
+            new = [dict(zip(HITS_FIELDS, map(cell, hit))) for hit in hits]
+        elif checked[-1] == "checked":
+            new = [dict(row, review="failed: not found again") for row in old]
+        else:
+            raise SystemExit(f"{doi} could not be checked again: {checked[-1]}")
+        start = rows.index(old[0])
+        rows = [row for row in rows if row["doi"] != doi]
+        rows[start:start] = new
+        with open(folder / "hits.csv", "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, HITS_FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"{doi}  {len(hits)} hits, {', '.join(sorted({row['review'] for row in new}))}", flush=True)
+
+
 # ---- the list of datasets ----
 
 def save_list(folder, name):
@@ -449,13 +480,19 @@ def run(site, datasets, folder, minutes, limit):
 
 def main():
     parser = argparse.ArgumentParser(description="Screen new datasets of one site.")
-    parser.add_argument("--site", choices=SITES, required=True)
+    parser.add_argument("--site", choices=SITES)
+    parser.add_argument("--recheck", action="store_true", help="check the datasets in hits.csv again")
     parser.add_argument("--minutes", type=float, default=320, help="start no new dataset after this long")
     parser.add_argument("--datasets", type=int, default=-1, help="stop after this many datasets")
     parser.add_argument("--save-list", type=Path, metavar="FOLDER", help="only list the datasets to check")
     parser.add_argument("--use-list", type=Path, metavar="FOLDER", help="check the datasets of a saved list")
     parser.add_argument("--results", type=Path, metavar="FOLDER", default=HERE, help="where to write the CSV files")
     arguments = parser.parse_args()
+    if arguments.recheck:
+        recheck(HERE)
+        return
+    if not arguments.site:
+        parser.error("--site is required")
     if arguments.save_list:
         save_list(arguments.save_list, arguments.site)
         return

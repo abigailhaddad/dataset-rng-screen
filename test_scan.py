@@ -225,6 +225,33 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(scan.cell("=1+1\nx"), "'=1+1 x")
 
 
+class RecheckTests(unittest.TestCase):
+    def recheck(self, status, hits):
+        """hits.csv after rechecking a dataset that had one unreviewed hit, when the screen now returns hits."""
+        old = ["10.17632/abc.2", "Title", "f.csv", "a", 200, "gen", "all 200 rows agree", "unreviewed"]
+        answer = (["10.17632/abc.2", "2026-01-02", 1, 9, status], hits)
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            scan.save(folder, [], [old])
+            with mock.patch.object(scan, "fetch", return_value=b'{"data": {}}'), \
+                    mock.patch.object(scan, "parse_record"), \
+                    mock.patch.object(scan, "check_dataset", return_value=answer):
+                scan.recheck(folder)
+            return [(row["column"], row["review"]) for row in scan.read_rows(folder / "hits.csv")]
+
+    def test_rows_are_replaced(self):
+        new = [["10.17632/abc.2", "Title", "f.csv", column, 200, "gen", "all 200 rows agree", "passed"]
+               for column in ("a", "b")]
+        self.assertEqual(self.recheck("checked", new), [("a", "passed"), ("b", "passed")])
+
+    def test_a_hit_not_found_again_says_so(self):
+        self.assertEqual(self.recheck("checked", []), [("a", "failed: not found again")])
+
+    def test_a_dataset_that_cannot_be_checked_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            self.recheck("timeout", [])
+
+
 class ReadmeTests(unittest.TestCase):
     def build(self, hits):
         """README text after one build and after a second one."""
