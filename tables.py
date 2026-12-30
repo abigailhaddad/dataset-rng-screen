@@ -1,5 +1,6 @@
 """Read the tables in a CSV, text, Excel, SPSS, Stata, SAS or R file held in memory, or in a zip of those."""
 import io
+import multiprocessing
 import tempfile
 import zipfile
 from pathlib import Path
@@ -22,6 +23,10 @@ class TooBig(Exception):
     """The file would unpack to more than MAX_UNZIPPED bytes."""
 
 
+class ReaderCrashed(Exception):
+    """The library that reads the file took its whole process down."""
+
+
 def read_text(content):
     try:
         text = content.decode("utf-8-sig")
@@ -39,12 +44,41 @@ def read_excel(content):
     return pd.read_excel(io.BytesIO(content), sheet_name=None, nrows=MAX_ROWS)
 
 
+def send_result(reader, path, connection):
+    try:
+        connection.send((reader(path), None))
+    except Exception as error:
+        connection.send((None, repr(error)))
+
+
+def read_apart(reader, path):
+    """reader(path) in a child process. Some damaged files crash these C libraries, which no except clause can catch."""
+    context = multiprocessing.get_context("fork")
+    receiving, sending = context.Pipe(duplex=False)
+    child = context.Process(target=send_result, args=(reader, path, sending))
+    child.start()
+    sending.close()   # so that recv ends when the child dies
+    try:
+        try:
+            result, error = receiving.recv()
+        except EOFError:
+            child.join()
+            raise ReaderCrashed(f"the reader ended with code {child.exitcode}") from None
+    finally:
+        child.kill()   # a time limit can end the wait while the child is still reading
+        child.join()
+        receiving.close()
+    if error:
+        raise ValueError(error)
+    return result
+
+
 def read_from_disk(reader, suffix, content):
     """For the libraries that read a file only from a path."""
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"file{suffix}"
         path.write_bytes(content)
-        return reader(str(path))
+        return read_apart(reader, str(path))
 
 
 def read_spss(name, content):
