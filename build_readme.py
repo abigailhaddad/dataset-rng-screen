@@ -17,6 +17,8 @@ START, END = "<!-- results -->", "<!-- /results -->"
 # scan.py writes "passed" or why not in the review column of hits.csv. The README names only datasets with a passed hit.
 PASSED = "passed"
 TAG = re.compile(r"</?[a-zA-Z]+>")   # some titles hold HTML tags
+SEED = re.compile(r"(?:\(\d+ to \d+\))?, seed (\d+)$")
+HEADER = ["Dataset", "Matching columns", "Rows", "Generator", "Rebuild it"]
 
 
 def read_json(path):
@@ -45,15 +47,15 @@ def table(header, rows):
     return "\n".join("| " + " | ".join(line) + " |" for line in lines)
 
 
-def rebuilt_section(doi, result, links):
+def dataset_link(title, doi):
+    return f"[{plain(TAG.sub('', title))}](https://doi.org/{doi})"
+
+
+def rebuilt_row(doi, result):
     full = [column for column, count in result["matches"].items() if count == result["rows"]]
-    lines = [f"### {plain(result['title'])}", "",
-             f"{doi_link(doi)}: {len(full)} of {result['columns']} columns match on all {result['rows']:,} rows, from "
-             f"{plain(result['generator'])} seed {result['seed']}. Run `python {result['script']}`.", "",
-             "Columns: " + ", ".join(map(plain, full)) + "."]
-    for link in links:
-        lines += ["", f"{plain(link['text'])} ([source]({link['source']}))"]
-    return "\n".join(lines)
+    return [dataset_link(result["title"], doi),
+            f"{len(full)} of {result['columns']}: " + ", ".join(map(plain, full)), f"{result['rows']:,}",
+            f"{plain(result['generator'])}, seed {result['seed']}", f"`python {result['script']}`"]
 
 
 def listed_datasets(hits):
@@ -65,37 +67,38 @@ def listed_datasets(hits):
     return listed
 
 
-def table_row(doi, rows):
+def generator_names(generators):
+    """The kinds of draw and the seeds, each once. The full list is in hits.csv."""
+    kinds = dict.fromkeys(SEED.sub("", generator) for generator in generators)
+    seeds = dict.fromkeys(found[1] for found in map(SEED.search, generators) if found)
+    return f"{'; '.join(kinds)}, seed {' and '.join(seeds)}"
+
+
+def scanned_row(doi, rows):
     columns = list(dict.fromkeys(row["column"] for row in rows))
-    generators = list(dict.fromkeys(row["generator"] for row in rows))
-    return [f"[{plain(TAG.sub('', rows[0]['title']))}](https://doi.org/{doi})", plain(", ".join(columns)),
-            plain(max((row["rows"] for row in rows), key=int)), plain("; ".join(generators))]
-
-
-def scan_section(checked, hits, rebuilt):
-    datasets = {row["doi"] for row in checked}
-    if not datasets:
-        return ""
-    complete = {row["doi"] for row in checked if row["status"] in ("checked", "no tables")}
-    columns = sum(int(row["columns"]) for row in checked)
-    listed = {doi: rows for doi, rows in listed_datasets(hits).items() if doi not in rebuilt}
-    others = {row["doi"] for row in hits} - set(listed) - set(rebuilt)
-    lines = ["### From the scan", "",
-             f"{len(datasets):,} datasets and {columns:,} columns checked as of {max(r['date'] for r in checked)}; "
-             f"{len(datasets - complete):,} of the datasets could not be checked in full. "
-             f"Besides any above, {len(listed):,} passed the checks below and are listed here, and {len(others):,} "
-             "had a hit that did not (every hit is in hits.csv). The code made this list; nobody has read these "
-             "datasets."]
-    if listed:
-        lines += ["", table(["Dataset", "Matching columns", "Rows", "Generator"],
-                            [table_row(doi, rows) for doi, rows in listed.items()])]
-    return "\n".join(lines)
+    return [dataset_link(rows[0]["title"], doi), plain(", ".join(columns)),
+            f"{max(int(row['rows']) for row in rows):,}", plain(generator_names([row["generator"] for row in rows])), ""]
 
 
 def results_text(results, links, checked, hits):
-    sections = [rebuilt_section(doi, results[doi], links.get(doi, [])) for doi in sorted(results)]
-    sections.append(scan_section(checked, hits, results))
-    return "\n\n".join(section for section in sections if section)
+    """One table of every dataset the page names, then what it says about them."""
+    listed = {doi: rows for doi, rows in listed_datasets(hits).items() if doi not in results}
+    lines = [table(HEADER, [rebuilt_row(doi, results[doi]) for doi in sorted(results)]
+                   + [scanned_row(doi, rows) for doi, rows in listed.items()])]
+    for doi in sorted(links):
+        for link in links[doi]:
+            lines += ["", f"{dataset_link(results[doi]['title'], doi)}: {plain(link['text'])} "
+                          f"([source]({link['source']}))"]
+    datasets = {row["doi"] for row in checked}
+    if datasets:
+        complete = {row["doi"] for row in checked if row["status"] in ("checked", "no tables")}
+        columns = sum(int(row["columns"]) for row in checked)
+        others = {row["doi"] for row in hits} - set(listed) - set(results)
+        lines += ["", f"{len(datasets):,} datasets and {columns:,} columns scanned as of "
+                      f"{max(row['date'] for row in checked)}; {len(datasets - complete):,} of the datasets could not "
+                      f"be checked in full. {len(others):,} more had a hit that did not pass the checks below (every "
+                      "hit is in hits.csv). Datasets with no script were listed by the code, and nobody has read them."]
+    return "\n".join(lines)
 
 
 def replace_results(readme, text):

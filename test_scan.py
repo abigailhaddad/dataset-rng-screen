@@ -283,10 +283,15 @@ class ReadmeTests(unittest.TestCase):
         text = self.build(self.pair())[0]
         self.assertTrue(text.startswith("Top\n") and text.endswith("\nBottom\n"))
         self.assertNotIn("old", text)
-        self.assertIn("1 of 3 columns match on all 1,200 rows, from NumPy seed 5", text)
-        self.assertIn("Columns: age.", text)
-        self.assertIn("1 datasets and 9 columns checked as of 2026-01-02", text)
-        self.assertIn("| a\\|b, second | 200 | gen, seed 42 |", text)
+        self.assertIn("| 1 of 3: age | 1,200 | NumPy, seed 5 | `python repro_x.py` |", text)
+        self.assertIn("1 datasets and 9 columns scanned as of 2026-01-02", text)
+        self.assertIn("| a\\|b, second | 200 | gen, seed 42 |  |", text)
+        self.assertEqual(text.count("| Dataset |"), 1)
+
+    def test_generators_are_named_once(self):
+        names = build_readme.generator_names(["x randint(2 to 5), seed 123", "x randint(4 to 7), seed 123",
+                                              "x normal, seed 2024"])
+        self.assertEqual(names, "x randint; x normal, seed 123 and 2024")
 
     def test_dataset_text_cannot_break_the_page(self):
         text = self.build(self.pair())[0]
@@ -298,7 +303,7 @@ class ReadmeTests(unittest.TestCase):
         for review in ("failed: not every row matches", "not a match", "unreviewed"):
             text = self.build(self.pair(review))[0]
             self.assertNotIn("seed 42", text, review)
-            self.assertIn("and 1 had a hit that did not", text, review)
+            self.assertIn("1 more had a hit that did not pass", text, review)
 
 
 class JudgeTests(unittest.TestCase):
