@@ -25,9 +25,8 @@ import urllib.parse
 import urllib.request
 from collections import namedtuple
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.client import HTTPException
-from itertools import islice
 from pathlib import Path
 
 from detector import find_match
@@ -42,7 +41,8 @@ MENDELEY = "https://data.mendeley.com/public-api/datasets"
 ZENODO = "https://zenodo.org"
 FIGSHARE = "https://api.figshare.com/v2/articles"
 PAGE_SIZE = 1000
-LIST_LENGTH = 4000   # more than one run gets through
+LIST_ATTEMPTS = 3
+LIST_SECONDS = 300   # DataCite can take over a minute for one page
 SECONDS_BETWEEN_REQUESTS = 2.5
 SECONDS_BETWEEN_REQUESTS_TO = {"zenodo.org": 10}   # from its robots.txt
 SECONDS_PER_FILE = 240
@@ -88,14 +88,14 @@ def wait_turn(host):
         time.sleep(pause)
 
 
-def fetch(url, max_bytes):
+def fetch(url, max_bytes, timeout=60):
     if not url.startswith("https://"):
         raise Unexpected("a link that is not https")
     host = urllib.parse.urlparse(url).netloc
     wait_turn(host)
     request = urllib.request.Request(url, headers={"User-Agent": "dataset-rng-screen/1.0", "Accept": "*/*"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             if response.status == 202:
                 raise Refused(host, 202)
             content = response.read(max_bytes + 1)
@@ -119,7 +119,14 @@ def listing_page(prefix, before):
     query = f"descriptions.description:(patients OR participants OR respondents OR students OR survey OR subjects OR volunteers OR clinical) AND created:[* TO {before}]"
     parameters = {"prefix": prefix, "resource-type-id": "dataset", "sort": "-created", "page[size]": PAGE_SIZE,
                   "query": query}
-    return json.loads(fetch(f"{DATACITE}?{urllib.parse.urlencode(parameters)}", MAX_LIST_BYTES))["data"]
+    url = f"{DATACITE}?{urllib.parse.urlencode(parameters)}"
+    for attempt in range(1, LIST_ATTEMPTS + 1):
+        try:
+            return json.loads(fetch(url, MAX_LIST_BYTES, LIST_SECONDS))["data"]
+        except (OSError, HTTPException) as error:   # a refusal is not one of these
+            if attempt == LIST_ATTEMPTS:
+                raise
+            print(f"DataCite failed, trying again: {error}", flush=True)
 
 
 def mendeley_doi(doi, related):
@@ -148,7 +155,8 @@ def parse_record(site, record):
 def new_datasets(site, checked):
     """Datasets not yet checked, newest first. checked: the DOIs in checked.csv.
 
-    DataCite stops at 10,000 records per query, so each page starts from the date the last one ended. The newest
+    DataCite stops at 10,000 records per query, so each page starts from the date the last one ended. A page can be
+    short of PAGE_SIZE when more follow, so only an empty page ends the list. The newest
     version of a dataset comes first, so once an id has been seen, its older versions are passed over.
     """
     seen = {}
@@ -168,10 +176,16 @@ def new_datasets(site, checked):
             seen[dataset.id] = max(seen.get(dataset.id, 0), dataset.version)
             if is_new:
                 yield dataset
-        oldest = records[-1]["attributes"]["created"] if records else before
-        if len(records) < PAGE_SIZE or oldest == before:
+        if not records:
             return
-        before = oldest
+        oldest = records[-1]["attributes"]["created"]
+        before = oldest if oldest != before else one_second_before(oldest)
+
+
+def one_second_before(moment):
+    """So that a page on which every record has the same time cannot be asked for again and again."""
+    earlier = datetime.strptime(moment, "%Y-%m-%dT%H:%M:%SZ") - timedelta(seconds=1)
+    return earlier.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # ---- one dataset ----
@@ -284,14 +298,17 @@ def status_of(files, problems):
     return "checked" if files else "no tables"
 
 
+def says_generated(dataset):
+    return bool(SAYS_GENERATED.search(f"{dataset.title} {dataset.description}"))
+
+
 def check_dataset(site, dataset):
     """Returns the row for checked.csv and the rows for hits.csv."""
     doi = dataset.doi
     files, more_folders = site.list_files(dataset)
     chosen, problems = choose_files(files)
     problems += ["more folders than the limit"] if more_folders else []
-    note = "; description mentions synthetic or simulated" \
-        if SAYS_GENERATED.search(f"{dataset.title} {dataset.description}") else ""
+    note = "; description mentions synthetic or simulated" if says_generated(dataset) else ""
     columns, hits = 0, []
     for name, _, link in chosen:
         result = screen_file(name, fetch(link, MAX_FILE_BYTES))
@@ -342,14 +359,23 @@ def save(folder, checked, hits):
 # ---- the list of datasets ----
 
 def save_list(folder, name):
-    datasets = list(islice(new_datasets(SITES[name], checked_dois(HERE)), LIST_LENGTH))
+    """Every dataset not yet checked. A list already in the folder is kept, because making one takes hours."""
+    path = folder / f"{name}.json"
+    if path.exists():
+        print(f"{name}: list already made")
+        return
+    datasets = [dataset._replace(description="simulated" if says_generated(dataset) else "")
+                for dataset in new_datasets(SITES[name], checked_dois(HERE))]
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{name}.json").write_text(json.dumps(datasets), encoding="utf-8")
+    path.write_text(json.dumps(datasets), encoding="utf-8")
     print(f"{name}: {len(datasets)} datasets to check")
 
 
 def read_list(folder, name):
-    return [Dataset(*values) for values in json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))]
+    """The datasets of a saved list that have not been checked since it was made."""
+    checked = checked_dois(HERE)
+    datasets = [Dataset(*values) for values in json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))]
+    return [dataset for dataset in datasets if dataset.doi not in checked]
 
 
 # ---- the run ----

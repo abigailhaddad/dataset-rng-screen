@@ -107,10 +107,10 @@ class ScanTests(unittest.TestCase):
                          ["10.17632/abc.2: not fully checked: error ZeroDivisionError"])
 
     def test_listing_moves_back_in_time_and_keeps_the_newest_version(self):
-        pages = [[record("10.17632/a.2", "2026-03-02"), record("10.17632/a", "2026-03-01")],
-                 [record("10.17632/a.1", "2026-02-02"), record("10.17632/b.1", "2026-02-01")],
-                 [record("10.17632/c.1", "2026-01-01")]]
-        self.patch("PAGE_SIZE", 2)
+        pages = [[record("10.17632/a.2", "2026-03-02T00:00:00Z"), record("10.17632/a", "2026-03-01T00:00:00Z")],
+                 [record("10.17632/a.1", "2026-02-02T00:00:00Z"), record("10.17632/b.1", "2026-02-01T00:00:00Z")],
+                 [record("10.17632/c.1", "2026-01-01T00:00:00Z")],
+                 [record("10.17632/c.1", "2026-01-01T00:00:00Z")], []]
         checked = {"10.17632/b.1", "10.5281/zenodo.7"}
         self.assertEqual(self.listed("mendeley", checked, pages), ["10.17632/a.2", "10.17632/c.1"])
 
@@ -119,8 +119,8 @@ class ScanTests(unittest.TestCase):
             return record(f"10.5281/zenodo.{number}", "2026", ("IsVersionOf", "10.5281/zenodo.1"))
         records = [version(9), record("10.5281/zenodo.1", "2026", ("HasVersion", "10.5281/zenodo.9")), version(2),
                    record("10.5281/zenodo.5", "2026", ("IsVersionOf", "10.1/other"))]
-        self.assertEqual(self.listed("zenodo", set(), [records]), ["10.5281/zenodo.9", "10.5281/zenodo.5"])
-        self.assertEqual(self.listed("zenodo", {"10.5281/zenodo.9", "10.17632/b.1"}, [records]), ["10.5281/zenodo.5"])
+        self.assertEqual(self.listed("zenodo", set(), [records, []]), ["10.5281/zenodo.9", "10.5281/zenodo.5"])
+        self.assertEqual(self.listed("zenodo", {"10.5281/zenodo.9", "10.17632/b.1"}, [records, []]), ["10.5281/zenodo.5"])
 
     def test_zenodo_files_are_asked_for_only_when_open(self):
         dataset = scan.Dataset("10.5281/zenodo.9", "10.5281/zenodo.1", 1, "t", "patients")
@@ -169,9 +169,13 @@ class ScanTests(unittest.TestCase):
     def test_saved_list_comes_back_the_same(self):
         self.patch("HERE", self.folder)
         self.patch("new_datasets", lambda site, checked: iter([DATASET] * 5))
-        self.patch("LIST_LENGTH", 2)
         scan.save_list(self.folder / "lists", "mendeley")
-        self.assertEqual(scan.read_list(self.folder / "lists", "mendeley"), [DATASET] * 2)
+        kept = DATASET._replace(description="")
+        self.assertEqual(scan.read_list(self.folder / "lists", "mendeley"), [kept] * 5)
+        self.patch("new_datasets", mock.Mock(side_effect=AssertionError("listed again")))
+        scan.save_list(self.folder / "lists", "mendeley")
+        scan.save(self.folder, [[DATASET.doi, "2026-01-02", 1, 9, "checked"]], [])
+        self.assertEqual(scan.read_list(self.folder / "lists", "mendeley"), [])
 
     def test_merge_keeps_old_rows_and_adds_nothing_twice(self):
         def hit(doi):
