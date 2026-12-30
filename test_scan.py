@@ -1,6 +1,8 @@
 """Run with: python -m unittest -v   (uses no network)"""
 import io
 import json
+import os
+import signal
 import tempfile
 import time
 import unittest
@@ -99,6 +101,20 @@ class ScanTests(unittest.TestCase):
         result = scan.screen_file("data.csv", generated_csv(), seconds=0.2)
         self.assertLess(time.monotonic() - started, 2)
         self.assertEqual(scan.status_of(["data.csv"], [result.problem]), "timeout")
+
+    def test_a_file_that_crashes_the_reader_does_not_stop_the_scan(self):
+        self.patch("fetch", lambda url, limit: b"x")
+        with mock.patch.object(pyreadstat, "read_sav", lambda *a, **k: os.kill(os.getpid(), signal.SIGSEGV)):
+            self.assertEqual(self.run_scan([DATASET], [("data.sav", 1, "https://x/data")]), [])
+        self.assertEqual([row["status"] for row in self.rows("checked.csv")],
+                         ["not fully checked: file crashed the reader"])
+
+    def test_time_limit_stops_a_reader_in_its_own_process(self):
+        started = time.monotonic()
+        with mock.patch.object(pyreadstat, "read_sav", lambda *a, **k: time.sleep(30)):
+            result = scan.screen_file("data.sav", b"x", seconds=0.5)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(result.problem, "timeout")
 
     def test_detector_fault_is_reported(self):
         self.patch("fetch", lambda url, limit: generated_csv())

@@ -30,7 +30,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 from detector import find_match
-from tables import READABLE_TYPES, UNREADABLE_TYPES, read_tables
+from tables import READABLE_TYPES, UNREADABLE_TYPES, ReaderCrashed, read_tables
 
 HERE = Path(__file__).resolve().parent
 CHECKED_FIELDS = ["doi", "date", "files", "columns", "status"]
@@ -271,6 +271,9 @@ def screen_file(name, content, seconds=SECONDS_PER_FILE):
         with time_limit(seconds):
             try:
                 sheets = read_tables(name, content)
+            except ReaderCrashed as error:
+                print(f"{name!r}: {error}", flush=True)
+                return FileResult(0, [], "file crashed the reader")
             except Exception:   # damaged, password protected or mislabelled files are common
                 return FileResult(0, [], "file could not be read")
             for sheet, table in sheets.items():
