@@ -31,7 +31,7 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
 
 ### From the scan
 
-2,639 datasets and 427,121 columns checked as of 2026-12-30; 284 of the datasets could not be checked in full. Besides any above, 6 passed the checks below and are listed here, and 6 had a hit that did not (every hit is in hits.csv). The code made this list; nobody has read these datasets.
+2,936 datasets and 484,927 columns checked as of 2026-12-30; 335 of the datasets could not be checked in full. Besides any above, 6 passed the checks below and are listed here, and 6 had a hit that did not (every hit is in hits.csv). The code made this list; nobody has read these datasets.
 
 | Dataset | Matching columns | Rows | Generator |
 | --- | --- | --- | --- |
