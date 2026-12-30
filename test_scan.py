@@ -317,6 +317,25 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(self.verdicts(("a", "all 200 rows agree"), ("a", "offset 0, stride 1, 200 of 200 rows agree")),
                          ["passed", "passed"])
 
+    def test_columns_randomised_on_purpose_do_not_count(self):
+        rows = [["doi", "title", "a", column, 200, "gen", "all 200 rows agree", ""]
+                for column in ("Sheet1: Group", "random_order", "Age_Group", "gender")]
+        scan.judge(rows, False)
+        by_design = "failed: a column a study would randomise on purpose"
+        self.assertEqual([row[-1] for row in rows], [by_design, by_design, "passed", "passed"])
+
+    def test_words_that_say_data_is_made_up(self):
+        for text in ("Synthetic records", "a dummy dataset", "values were randomly generated", "mock participants"):
+            self.assertTrue(scan.SAYS_GENERATED.search(text), text)
+        for text in ("artificial intelligence use", "patients were randomly assigned"):
+            self.assertFalse(scan.SAYS_GENERATED.search(text), text)
+
+    def test_notes_files_are_read(self):
+        files = [("README.txt", 10, "https://a"), ("data.csv", 10, "https://b"), ("codebook.md", 2_000_000, "https://c")]
+        with mock.patch.object(scan, "fetch", return_value=b"dummy data") as fetch:
+            self.assertEqual(scan.notes_text(files), "dummy data")
+        fetch.assert_called_once_with("https://a", scan.MAX_NOTES_BYTES)
+
     def test_reasons_for_failing(self):
         one = "failed: only one matching column in the file"
         part = "failed: not every row matches"

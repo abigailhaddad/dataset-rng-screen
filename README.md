@@ -56,9 +56,10 @@ A hit needs at least 40 rows, 98% of them equal to the generator's output after 
 that luck is not a workable explanation. High correlation alone doesn't count.
 
 Each hit is checked as soon as it is found, and the result goes in the `review` column of `hits.csv`. It passes when
-every row of the column matches, at least two columns of the same file do, and neither the title nor the description says
-the data is synthetic or simulated. This page names a dataset from the scan only when a hit passed. Those checks are all
-code. `python scan.py --recheck` downloads every dataset in `hits.csv` and checks it again.
+every row of the column matches, at least two columns of the same file do, and neither the title, the description nor a
+readme or codebook text file says the data is synthetic, simulated, dummy or randomly generated. Columns a study would
+randomise on purpose, such as group or order, don't count. This page names a dataset from the scan only when a hit
+passed. Those checks are all code. `python scan.py --recheck` downloads every dataset in `hits.csv` and checks it again.
 
 It tries common seeds in NumPy and Python's `random`, so no hit doesn't mean a dataset is real. It sends one request at
 a time to each site, and stops with an error if a site refuses.

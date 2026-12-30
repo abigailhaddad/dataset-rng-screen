@@ -54,7 +54,15 @@ MAX_FOLDERS = 50
 MAX_COLUMNS = 500
 MAX_FAILURES_IN_A_ROW = 5
 NOT_DATA = re.compile(r"read.?me|codebook|dictionary", re.I)
-SAYS_GENERATED = re.compile(r"synthetic|simulat", re.I)
+SAYS_GENERATED = re.compile(
+    r"synthetic|simulat|fabricated|fictitious|fictional|(randomly|artificially|computer)[ -]generated|generated (at )?random"
+    r"|(dummy|mock|artificial|hypothetical|illustrative) (data|patients?|participants?)", re.I)
+NOTES = re.compile(r"(read.?me|codebook|dictionary).*\.(txt|md)$", re.I)
+MAX_NOTES_BYTES = 1_000_000
+MAX_NOTES = 5
+# Columns a study may fill from a random number generator on purpose.
+ASSIGNED = re.compile(r"random|^(group|arm|condition|treatment|intervention|block|fold|split|order|id|index"
+                      r"|(study|treatment|experimental|intervention) group|(participant|subject|patient) id)$", re.I)
 MIN_MATCHING_COLUMNS = 2
 EVERY_ROW = re.compile(r"all \d+ rows agree|\b(\d+) of \1 rows agree")
 
@@ -317,20 +325,30 @@ def says_generated(dataset):
 def judge(hits, generated):
     """Fill in the review column (the last) of one dataset's hits, as soon as they are found.
 
-    A hit passes when every row of its column matches, at least MIN_MATCHING_COLUMNS columns of the same file do, and
-    the title and description do not say the data is synthetic or simulated.
+    A hit passes when every row of its column matches, at least MIN_MATCHING_COLUMNS columns of the same file do, the
+    column is not one a study would randomise on purpose, and the dataset's page and notes files do not say the data is
+    synthetic or simulated.
     """
     every_row = [bool(EVERY_ROW.search(hit[6])) for hit in hits]
-    full = Counter(hit[2] for hit, every in zip(hits, every_row) if every)   # hit[2]: the file
-    for hit, every in zip(hits, every_row):
+    assigned = [bool(ASSIGNED.search(hit[3].split(": ")[-1].replace("_", " ").strip())) for hit in hits]
+    full = Counter(hit[2] for hit, every, by_design in zip(hits, every_row, assigned) if every and not by_design)
+    for hit, every, by_design in zip(hits, every_row, assigned):
         if generated:
             hit[-1] = "failed: says the data is synthetic or simulated"
         elif not every:
             hit[-1] = "failed: not every row matches"
+        elif by_design:
+            hit[-1] = "failed: a column a study would randomise on purpose"
         elif full[hit[2]] < MIN_MATCHING_COLUMNS:
             hit[-1] = "failed: only one matching column in the file"
         else:
             hit[-1] = "passed"
+
+
+def notes_text(files):
+    """The text of a dataset's readme and codebook files."""
+    notes = [f for f in files if NOTES.search(f[0]) and f[1] <= MAX_NOTES_BYTES]
+    return " ".join(fetch(link, MAX_NOTES_BYTES).decode("utf-8", "replace") for _, _, link in notes[:MAX_NOTES])
 
 
 def check_dataset(site, dataset):
@@ -347,7 +365,8 @@ def check_dataset(site, dataset):
         problems += [result.problem] if result.problem else []
         hits += [[doi, dataset.title, name, column, rows, match.generator, match.detail + note, ""]
                  for column, rows, match in result.hits]
-    judge(hits, says_generated(dataset))
+    if hits:
+        judge(hits, says_generated(dataset) or bool(SAYS_GENERATED.search(notes_text(files))))
     return checked_row(doi, len(chosen), columns, status_of(chosen, problems)), hits
 
 
