@@ -41,6 +41,7 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
     python repro_lung.py
     python repro_sleep.py
     python scan.py --site zenodo --datasets 10
+    python followup.py --site mendeley
     python build_readme.py
     python -m unittest
 
@@ -59,6 +60,11 @@ A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 
 output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone
 doesn't count. This page names a dataset from the scan only after someone replaces `unreviewed` in the `review` column
 of `hits.csv` with what they found (`not a match` keeps it off).
+
+After each scan, `followup.py` looks closer at the datasets with new hits and writes `followups.csv`: which other columns
+follow the same generator without matching exactly, whether other seeds do the same (they should not), whether rows are
+copies of other rows, what the dataset page says about how the data were made, and which papers use the dataset. Those
+are leads too. A person still has to read the page and the paper and fill in `review`.
 
 It tries common seeds in NumPy and Python's `random`, so no hit doesn't mean a dataset is real. It sends one request at
 a time to each site, and stops with an error if a site refuses.
