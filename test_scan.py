@@ -233,6 +233,7 @@ class RecheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             scan.save(folder, [], [old])
+            (folder / "results.json").write_text("{}")
             with mock.patch.object(scan, "fetch", return_value=b'{"data": {}}'), \
                     mock.patch.object(scan, "parse_record"), \
                     mock.patch.object(scan, "check_dataset", return_value=answer):
@@ -246,6 +247,17 @@ class RecheckTests(unittest.TestCase):
 
     def test_a_hit_not_found_again_says_so(self):
         self.assertEqual(self.recheck("checked", []), [("a", "failed: not found again")])
+
+    def test_rebuilt_datasets_are_checked_too(self):
+        hit = ["10.17632/abc.2", "Title", "f.csv", "a", 200, "gen", "all 200 rows agree", "passed"]
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "results.json").write_text('{"10.17632/abc.2": {}}')
+            with mock.patch.object(scan, "fetch", return_value=b'{"data": {}}'), \
+                    mock.patch.object(scan, "parse_record"), \
+                    mock.patch.object(scan, "check_dataset", return_value=(["10.17632/abc.2", "d", 1, 9, "checked"], [hit])):
+                scan.recheck(folder)
+            self.assertEqual([row["review"] for row in scan.read_rows(folder / "hits.csv")], ["passed"])
 
     def test_a_dataset_that_cannot_be_checked_stops_the_run(self):
         with self.assertRaises(SystemExit):

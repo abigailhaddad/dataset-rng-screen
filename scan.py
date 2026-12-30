@@ -7,7 +7,7 @@ Stops with an error as soon as a site refuses (403 or 429).
 Run:  python scan.py --site mendeley --datasets 10
       python scan.py --site zenodo --minutes 320
       python scan.py --site figshare --minutes 320
-      python scan.py --recheck        download every dataset in hits.csv again and check its hits again
+      python scan.py --recheck        download every dataset found so far again and check it again
 
 The scheduled job lists the datasets of all sites first, one site after the other, because they share DataCite:
       python scan.py --site zenodo --save-list lists
@@ -410,23 +410,24 @@ def save(folder, checked, hits):
 # ---- hits found before ----
 
 def recheck(folder):
-    """Download every dataset in hits.csv again, run the same screen and checks, and replace its rows.
+    """Download every dataset in results.json and hits.csv, run the same screen and checks, and replace its rows.
 
     A dataset that no longer matches keeps its rows and says so.
     """
     rows = read_rows(folder / "hits.csv")
-    for doi in dict.fromkeys(row["doi"] for row in rows):
+    rebuilt = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    for doi in dict.fromkeys([*rebuilt, *(row["doi"] for row in rows)]):
         site = next(site for site in SITES.values() if doi.startswith(site.prefix + "/"))
         record = json.loads(fetch(f"{DATACITE}/{doi}", MAX_LIST_BYTES, LIST_SECONDS))["data"]
         checked, hits = check_dataset(site, parse_record(site, record))
         old = [row for row in rows if row["doi"] == doi]
         if hits:
             new = [dict(zip(HITS_FIELDS, map(cell, hit))) for hit in hits]
-        elif checked[-1] == "checked":
+        elif checked[-1] == "checked" and old:
             new = [dict(row, review="failed: not found again") for row in old]
         else:
             raise SystemExit(f"{doi} could not be checked again: {checked[-1]}")
-        start = rows.index(old[0])
+        start = rows.index(old[0]) if old else len(rows)
         rows = [row for row in rows if row["doi"] != doi]
         rows[start:start] = new
         with open(folder / "hits.csv", "w", newline="", encoding="utf-8") as handle:
