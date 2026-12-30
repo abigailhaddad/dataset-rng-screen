@@ -2935,3 +2935,91 @@ doi,date,files,columns,status
 10.5281/zenodo.25695143,2026-12-30,4,177,checked
 10.5281/zenodo.25694537,2026-12-30,3,8,checked
 10.5281/zenodo.25694198,2026-12-30,1,1805,timeout
+10.6084/m9.figshare.34992793.v1,2026-12-30,6,24,not fully checked: file too big (52)
+10.6084/m9.figshare.35057416.v1,2026-12-30,12,231,checked
+10.6084/m9.figshare.35057097.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35056513.v1,2026-12-30,1,464,timeout
+10.6084/m9.figshare.35056506.v1,2026-12-30,3,300,checked
+10.6084/m9.figshare.35056459.v1,2026-12-30,3,60,checked
+10.6084/m9.figshare.35051167.v3,2026-12-30,1,121,checked
+10.6084/m9.figshare.35055535.v1,2026-12-30,1,109,checked
+10.6084/m9.figshare.35054971.v1,2026-12-30,2,95,checked
+10.6084/m9.figshare.35054758.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35054692.v1,2026-12-30,1,7,checked
+10.6084/m9.figshare.34617696.v4,2026-12-30,50,1416,not fully checked: file too big (1); more files than the limit (89)
+10.6084/m9.figshare.35054373.v1,2026-12-30,1,11,checked
+10.6084/m9.figshare.35051593.v1,2026-12-30,1,32,checked
+10.6084/m9.figshare.33853564.v2,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35051299.v1,2026-12-30,1,17,checked
+10.6084/m9.figshare.34364811.v2,2026-12-30,1,72,checked
+10.6084/m9.figshare.35050741.v1,2026-12-30,4,488,not fully checked: file too big (1)
+10.6084/m9.figshare.35050024.v1,2026-12-30,14,376,checked
+10.6084/m9.figshare.35049832.v1,2026-12-30,1,71,checked
+10.6084/m9.figshare.35049775.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35049710.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.33204999.v1,2026-12-30,0,0,not fully checked: file type not read (3)
+10.6084/m9.figshare.34733217.v3,2026-12-30,1,5,checked
+10.6084/m9.figshare.35049463.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35049361.v1,2026-12-30,1,115,checked
+10.6084/m9.figshare.35049190.v1,2026-12-30,1,18,checked
+10.6084/m9.figshare.35049202.v1,2026-12-30,1,45,checked
+10.6084/m9.figshare.35049271.v1,2026-12-30,1,65,checked
+10.6084/m9.figshare.35049109.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35049093.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35048842.v1,2026-12-30,1,39,checked
+10.6084/m9.figshare.35048317.v2,2026-12-30,1,525,checked
+10.6084/m9.figshare.35048422.v1,2026-12-30,1,34,checked
+10.6084/m9.figshare.35048343.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35044261.v1,2026-12-30,1,1,checked
+10.6084/m9.figshare.30145936.v5,2026-12-30,1,10,checked
+10.6084/m9.figshare.35045596.v1,2026-12-30,1,207,checked
+10.6084/m9.figshare.35045265.v1,2026-12-30,1,93,checked
+10.6084/m9.figshare.35045096.v1,2026-12-30,0,0,no tables
+10.6084/m9.figshare.35044883.v1,2026-12-30,1,0,checked
+10.6084/m9.figshare.35044756.v1,2026-12-30,1,44,checked
+10.6084/m9.figshare.34770618.v3,2026-12-30,0,0,no tables
+10.6084/m9.figshare.34229631.v3,2026-12-30,4,166,checked
+10.6084/m9.figshare.35043922.v1,2026-12-30,1,704,not fully checked: more columns than the limit
+10.17632/cf69gj7ndg.2,2026-12-30,2,138,checked
+10.17632/wscng66kjz.1,2026-12-30,13,184,checked
+10.17632/6b62f7k4j3.1,2026-12-30,1,368,checked
+10.17632/3wvkt3ct57.1,2026-12-30,1,754,checked
+10.17632/9mkbjw63rs.1,2026-12-30,0,0,not fully checked: file too big (1)
+10.17632/x7fp3kyc6k.1,2026-12-30,2,243,checked
+10.17632/7pp5wm5m7t.1,2026-12-30,2,158,checked
+10.17632/b85ksskxcr.1,2026-12-30,1,121,checked
+10.17632/375ffww6jx.1,2026-12-30,0,0,not fully checked: file too big (2)
+10.17632/5tr4j69vzt.2,2026-12-30,1,1038,not fully checked: more columns than the limit
+10.17632/sn2tx7bthh.1,2026-12-30,1,96,checked
+10.17632/ffrsvwvky6.1,2026-12-30,1,494,checked
+10.17632/drp7b3g3gm.2,2026-12-30,2,83,not fully checked: file too big (1)
+10.17632/pksjvtjn6j.1,2026-12-30,1,1614,checked
+10.17632/249ts68x9m.2,2026-12-30,1,85,checked
+10.17632/xxtpdsntdb.1,2026-12-30,1,140,checked
+10.17632/cbg7xr7gpt.2,2026-12-30,50,687,not fully checked: file could not be read; file too big (1); more files than the limit (14)
+10.17632/bxs2w899k4.1,2026-12-30,22,622,checked
+10.17632/mm2r9h83ff.1,2026-12-30,1,91,checked
+10.17632/2fh285fb82.2,2026-12-30,2,0,checked
+10.5281/zenodo.25694606,2026-12-30,5,932,checked
+10.5281/zenodo.25657996,2026-12-30,15,270,not fully checked: file too big (11)
+10.5281/zenodo.25694180,2026-12-30,1,573,checked
+10.5281/zenodo.25693109,2026-12-30,1,480,checked
+10.5281/zenodo.25693390,2026-12-30,2,16,checked
+10.5281/zenodo.25692673,2026-12-30,1,502,checked
+10.5281/zenodo.25692742,2026-12-30,1,461,checked
+10.5281/zenodo.25692718,2026-12-30,0,0,no tables
+10.5281/zenodo.23313318,2026-12-30,1,0,not fully checked: file too big (1)
+10.5281/zenodo.25690631,2026-12-30,1,3931,timeout
+10.5281/zenodo.25692098,2026-12-30,1,70,checked
+10.5281/zenodo.25691620,2026-12-30,6,109,checked
+10.5281/zenodo.25687349,2026-12-30,3,28,checked
+10.5281/zenodo.25692020,2026-12-30,0,0,no tables
+10.5281/zenodo.25691655,2026-12-30,1,11,checked
+10.5281/zenodo.25691876,2026-12-30,0,0,no tables
+10.5281/zenodo.25691762,2026-12-30,1,28,checked
+10.5281/zenodo.25687282,2026-12-30,4,52,checked
+10.5281/zenodo.25691499,2026-12-30,0,0,no tables
+10.5281/zenodo.25686454,2026-12-30,4,55,checked
+10.5281/zenodo.25691179,2026-12-30,0,0,no tables
+10.5281/zenodo.25690974,2026-12-30,2,283,checked
+10.5281/zenodo.25685638,2026-12-30,1,311,checked

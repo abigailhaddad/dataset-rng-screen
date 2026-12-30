@@ -28,7 +28,7 @@ This section is written by `build_readme.py` from what the runs found.
 
 [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1): A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
-2,936 datasets and 484,927 columns scanned as of 2026-12-30; 335 of the datasets could not be checked in full. 6 more had a hit that did not pass the checks below (every hit is in hits.csv).
+3,024 datasets and 505,920 columns scanned as of 2026-12-30; 349 of the datasets could not be checked in full. 6 more had a hit that did not pass the checks below (every hit is in hits.csv).
 
 <!-- /results -->
 
