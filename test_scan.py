@@ -116,6 +116,13 @@ class ScanTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
         self.assertEqual(result.problem, "timeout")
 
+    def test_a_file_that_crashes_the_detector_does_not_stop_the_scan(self):
+        self.patch("fetch", lambda url, limit: generated_csv())
+        self.patch("find_match", lambda column: os.kill(os.getpid(), signal.SIGSEGV))
+        self.assertEqual(self.run_scan([DATASET], [("data.csv", 5000, "https://x/data")]), [])
+        self.assertEqual([row["status"] for row in self.rows("checked.csv")],
+                         ["not fully checked: file crashed the reader"])
+
     def test_detector_fault_is_reported(self):
         self.patch("fetch", lambda url, limit: generated_csv())
         self.patch("find_match", mock.Mock(side_effect=ZeroDivisionError))

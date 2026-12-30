@@ -30,7 +30,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 from detector import find_match
-from tables import READABLE_TYPES, UNREADABLE_TYPES, ReaderCrashed, read_tables
+from tables import READABLE_TYPES, UNREADABLE_TYPES, Crashed, read_tables, run_apart
 
 HERE = Path(__file__).resolve().parent
 CHECKED_FIELDS = ["doi", "date", "files", "columns", "status"]
@@ -271,9 +271,6 @@ def screen_file(name, content, seconds=SECONDS_PER_FILE):
         with time_limit(seconds):
             try:
                 sheets = read_tables(name, content)
-            except ReaderCrashed as error:
-                print(f"{name!r}: {error}", flush=True)
-                return FileResult(0, [], "file crashed the reader")
             except Exception:   # damaged, password protected or mislabelled files are common
                 return FileResult(0, [], "file could not be read")
             for sheet, table in sheets.items():
@@ -288,9 +285,18 @@ def screen_file(name, content, seconds=SECONDS_PER_FILE):
     except TimeUp:
         problem = "timeout"
     except Exception as error:   # a fault in the detector: finish the other datasets, then fail the job
-        print(f"error while screening: {error!r}", flush=True)
+        print(f"error while screening: {error!r}", flush=True)   # flushed: the process is ended next
         problem = f"error {type(error).__name__}"
     return FileResult(columns, hits, problem)
+
+
+def screen_apart(name, content):
+    """screen_file in its own process, so that a file that crashes it does not end the scan."""
+    try:
+        return run_apart(screen_file, name, content)
+    except Crashed as error:
+        print(f"{name!r}: {error}", flush=True)
+        return FileResult(0, [], "file crashed the reader")
 
 
 def status_of(files, problems):
@@ -314,7 +320,7 @@ def check_dataset(site, dataset):
     note = "; description mentions synthetic or simulated" if says_generated(dataset) else ""
     columns, hits = 0, []
     for name, _, link in chosen:
-        result = screen_file(name, fetch(link, MAX_FILE_BYTES))
+        result = screen_apart(name, fetch(link, MAX_FILE_BYTES))
         columns += result.columns
         problems += [result.problem] if result.problem else []
         hits += [[doi, dataset.title, name, column, rows, match.generator, match.detail + note, "unreviewed"]
@@ -386,7 +392,7 @@ def read_list(folder, name):
 def run(site, datasets, folder, minutes, limit):
     """Check datasets until the time or the limit is used up. Returns a list of things that went wrong."""
     end = time.monotonic() + minutes * 60
-    wrong, done, failures = [], 0, 0
+    wrong, done, failures, unfetched = [], 0, 0, 0
     for dataset in datasets:
         if time.monotonic() > end or done == limit:
             break
@@ -402,9 +408,9 @@ def run(site, datasets, folder, minutes, limit):
         except Unexpected as error:
             checked, hits = checked_row(doi, 0, 0, f"not fully checked: {error}"), []
         except (OSError, HTTPException, json.JSONDecodeError) as error:
-            # Not recorded, so the next run tries it again.
-            wrong.append(f"{doi}: {type(error).__name__}")
+            # Not recorded, so the next run tries it again. One slow or broken dataset does not fail the job.
             failures += 1
+            unfetched += 1
             print(f"{doi}  failed: {error}", flush=True)
             if failures == MAX_FAILURES_IN_A_ROW:
                 raise SystemExit(f"stopped: {failures} datasets in a row could not be fetched")
@@ -415,7 +421,7 @@ def run(site, datasets, folder, minutes, limit):
         if "error " in status:
             wrong.append(f"{doi}: {status}")
         print(f"{doi}  files {checked[2]}, columns {checked[3]}, hits {len(hits)}, {status}", flush=True)
-    print(f"{done} datasets checked")
+    print(f"{done} datasets checked, {unfetched} could not be fetched")
     return wrong
 
 

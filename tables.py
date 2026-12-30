@@ -23,8 +23,8 @@ class TooBig(Exception):
     """The file would unpack to more than MAX_UNZIPPED bytes."""
 
 
-class ReaderCrashed(Exception):
-    """The library that reads the file took its whole process down."""
+class Crashed(Exception):
+    """A child process ended without an answer."""
 
 
 def read_text(content):
@@ -44,18 +44,18 @@ def read_excel(content):
     return pd.read_excel(io.BytesIO(content), sheet_name=None, nrows=MAX_ROWS)
 
 
-def send_result(reader, path, connection):
+def send_result(function, arguments, connection):
     try:
-        connection.send((reader(path), None))
+        connection.send((function(*arguments), None))
     except Exception as error:
         connection.send((None, repr(error)))
 
 
-def read_apart(reader, path):
-    """reader(path) in a child process. Some damaged files crash these C libraries, which no except clause can catch."""
+def run_apart(function, *arguments):
+    """function(*arguments) in a child process. Some damaged files crash C libraries, which no except clause can catch."""
     context = multiprocessing.get_context("fork")
     receiving, sending = context.Pipe(duplex=False)
-    child = context.Process(target=send_result, args=(reader, path, sending))
+    child = context.Process(target=send_result, args=(function, arguments, sending))
     child.start()
     sending.close()   # so that recv ends when the child dies
     try:
@@ -63,9 +63,9 @@ def read_apart(reader, path):
             result, error = receiving.recv()
         except EOFError:
             child.join()
-            raise ReaderCrashed(f"the reader ended with code {child.exitcode}") from None
+            raise Crashed(f"the process ended with code {child.exitcode}") from None
     finally:
-        child.kill()   # a time limit can end the wait while the child is still reading
+        child.kill()   # it may still be running if the wait was interrupted
         child.join()
         receiving.close()
     if error:
@@ -78,7 +78,7 @@ def read_from_disk(reader, suffix, content):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"file{suffix}"
         path.write_bytes(content)
-        return read_apart(reader, str(path))
+        return reader(str(path))
 
 
 def read_spss(name, content):
