@@ -31,7 +31,7 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
 
 ### From the scan
 
-1,936 datasets and 87,852 columns checked as of 2026-12-30; 910 of the datasets could not be checked in full. Besides any above, datasets with a hit waiting for review: 9 (listed in hits.csv).
+1,060 datasets and 38,450 columns checked as of 2026-12-30; 34 of the datasets could not be checked in full. Besides any above, datasets with a hit waiting for review: 9 (listed in hits.csv).
 
 <!-- /results -->
 
