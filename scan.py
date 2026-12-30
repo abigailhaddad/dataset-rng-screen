@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import namedtuple
+from collections import Counter, namedtuple
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPException
@@ -54,6 +54,8 @@ MAX_COLUMNS = 500
 MAX_FAILURES_IN_A_ROW = 5
 NOT_DATA = re.compile(r"read.?me|codebook|dictionary", re.I)
 SAYS_GENERATED = re.compile(r"synthetic|simulat", re.I)
+MIN_MATCHING_COLUMNS = 2
+EVERY_ROW = re.compile(r"all \d+ rows agree|\b(\d+) of \1 rows agree")
 
 Dataset = namedtuple("Dataset", "doi id version title description")
 Site = namedtuple("Site", "prefix parse_doi list_files")
@@ -311,6 +313,25 @@ def says_generated(dataset):
     return bool(SAYS_GENERATED.search(f"{dataset.title} {dataset.description}"))
 
 
+def judge(hits, generated):
+    """Fill in the review column (the last) of one dataset's hits, as soon as they are found.
+
+    A hit passes when every row of its column matches, at least MIN_MATCHING_COLUMNS columns of the same file do, and
+    the title and description do not say the data is synthetic or simulated.
+    """
+    every_row = [bool(EVERY_ROW.search(hit[6])) for hit in hits]
+    full = Counter(hit[2] for hit, every in zip(hits, every_row) if every)   # hit[2]: the file
+    for hit, every in zip(hits, every_row):
+        if generated:
+            hit[-1] = "failed: says the data is synthetic or simulated"
+        elif not every:
+            hit[-1] = "failed: not every row matches"
+        elif full[hit[2]] < MIN_MATCHING_COLUMNS:
+            hit[-1] = "failed: only one matching column in the file"
+        else:
+            hit[-1] = "passed"
+
+
 def check_dataset(site, dataset):
     """Returns the row for checked.csv and the rows for hits.csv."""
     doi = dataset.doi
@@ -323,8 +344,9 @@ def check_dataset(site, dataset):
         result = screen_apart(name, fetch(link, MAX_FILE_BYTES))
         columns += result.columns
         problems += [result.problem] if result.problem else []
-        hits += [[doi, dataset.title, name, column, rows, match.generator, match.detail + note, "unreviewed"]
+        hits += [[doi, dataset.title, name, column, rows, match.generator, match.detail + note, ""]
                  for column, rows, match in result.hits]
+    judge(hits, says_generated(dataset))
     return checked_row(doi, len(chosen), columns, status_of(chosen, problems)), hits
 
 

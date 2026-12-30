@@ -9,12 +9,14 @@ Run:  python build_readme.py
 """
 import csv
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 START, END = "<!-- results -->", "<!-- /results -->"
-# The README names a dataset only once somebody has written what they found in the review column of hits.csv.
-UNNAMED = ("unreviewed", "not a match")
+# scan.py writes "passed" or why not in the review column of hits.csv. The README names only datasets with a passed hit.
+PASSED = "passed"
+TAG = re.compile(r"</?[a-zA-Z]+>")   # some titles hold HTML tags
 
 
 def read_json(path):
@@ -54,22 +56,39 @@ def rebuilt_section(doi, result, links):
     return "\n".join(lines)
 
 
+def listed_datasets(hits):
+    """doi -> its hits that passed."""
+    listed = {}
+    for row in hits:
+        if row["review"] == PASSED:
+            listed.setdefault(row["doi"], []).append(row)
+    return listed
+
+
+def table_row(doi, rows):
+    columns = list(dict.fromkeys(row["column"] for row in rows))
+    generators = list(dict.fromkeys(row["generator"] for row in rows))
+    return [f"[{plain(TAG.sub('', rows[0]['title']))}](https://doi.org/{doi})", plain(", ".join(columns)),
+            plain(max((row["rows"] for row in rows), key=int)), plain("; ".join(generators))]
+
+
 def scan_section(checked, hits, rebuilt):
     datasets = {row["doi"] for row in checked}
     if not datasets:
         return ""
     complete = {row["doi"] for row in checked if row["status"] in ("checked", "no tables")}
     columns = sum(int(row["columns"]) for row in checked)
-    shown = [row for row in hits if row["doi"] not in rebuilt and row["review"] not in UNNAMED]
-    waiting = {row["doi"] for row in hits if row["doi"] not in rebuilt and row["review"] == "unreviewed"}
+    listed = {doi: rows for doi, rows in listed_datasets(hits).items() if doi not in rebuilt}
+    others = {row["doi"] for row in hits} - set(listed) - set(rebuilt)
     lines = ["### From the scan", "",
              f"{len(datasets):,} datasets and {columns:,} columns checked as of {max(r['date'] for r in checked)}; "
              f"{len(datasets - complete):,} of the datasets could not be checked in full. "
-             f"Besides any above, datasets with a hit waiting for review: {len(waiting):,} (listed in hits.csv)."]
-    if shown:
-        rows = [[f"[{plain(r['title'])}](https://doi.org/{r['doi']})", plain(r["column"]), r["rows"],
-                 plain(r["generator"]), plain(r["review"])] for r in shown]
-        lines += ["", table(["Dataset", "Column", "Rows", "Generator", "Review"], rows)]
+             f"Besides any above, {len(listed):,} passed the checks below and are listed here, and {len(others):,} "
+             "had a hit that did not (every hit is in hits.csv). The code made this list; nobody has read these "
+             "datasets."]
+    if listed:
+        lines += ["", table(["Dataset", "Matching columns", "Rows", "Generator"],
+                            [table_row(doi, rows) for doi, rows in listed.items()])]
     return "\n".join(lines)
 
 

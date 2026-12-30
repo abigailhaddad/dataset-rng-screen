@@ -67,7 +67,7 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(len(checked), 1)
         self.assertEqual((checked[0]["doi"], checked[0]["files"], checked[0]["columns"]), ("10.17632/abc.2", "1", "2"))
         self.assertEqual(checked[0]["status"], "not fully checked: file type not read (1)")
-        self.assertEqual([(h["column"], h["rows"], h["review"]) for h in hits], [("age", "200", "unreviewed")])
+        self.assertEqual([(h["column"], h["rows"], h["review"]) for h in hits], [("age", "200", "failed: only one matching column in the file")])
 
     def test_refusal_stops_the_run(self):
         for code in (429, 403):
@@ -242,33 +242,58 @@ class ReadmeTests(unittest.TestCase):
                 texts.append((folder / "README.md").read_text())
             return texts
 
-    def hit(self, review):
-        return ["10.17632/abc.2", DATASET.title, "f.csv", "a|b", 200, "gen, seed 42", "detail", review]
+    def hit(self, review="passed", column="a|b"):
+        return ["10.17632/abc.2", DATASET.title, "f.csv", column, 200, "gen, seed 42", "all 200 rows agree", review]
+
+    def pair(self, review="passed"):
+        return [self.hit(review), self.hit(review, column="second")]
 
     def test_twice_gives_the_same_file(self):
-        once, twice = self.build([self.hit("unreviewed")])
+        once, twice = self.build(self.pair())
         self.assertEqual(once, twice)
 
     def test_values_come_from_the_files(self):
-        text = self.build([self.hit("matches")])[0]
+        text = self.build(self.pair())[0]
         self.assertTrue(text.startswith("Top\n") and text.endswith("\nBottom\n"))
         self.assertNotIn("old", text)
         self.assertIn("1 of 3 columns match on all 1,200 rows, from NumPy seed 5", text)
         self.assertIn("Columns: age.", text)
         self.assertIn("1 datasets and 9 columns checked as of 2026-01-02", text)
-        self.assertIn("| 200 | gen, seed 42 | matches |", text)
+        self.assertIn("| a\\|b, second | 200 | gen, seed 42 |", text)
 
     def test_dataset_text_cannot_break_the_page(self):
-        text = self.build([self.hit("matches")])[0]
+        text = self.build(self.pair())[0]
         self.assertEqual(text.count(build_readme.END), 1)
         self.assertNotIn("<b>", text)
         self.assertIn("a\\|b", text)
 
-    def test_unreviewed_and_rejected_hits_are_not_named(self):
-        for review in build_readme.UNNAMED:
-            self.assertNotIn("seed 42", self.build([self.hit(review)])[0])
-        self.assertIn("waiting for review: 1 ", self.build([self.hit("unreviewed")])[0])
+    def test_only_passed_hits_are_named(self):
+        for review in ("failed: not every row matches", "not a match", "unreviewed"):
+            text = self.build(self.pair(review))[0]
+            self.assertNotIn("seed 42", text, review)
+            self.assertIn("and 1 had a hit that did not", text, review)
 
+
+class JudgeTests(unittest.TestCase):
+    def verdicts(self, *hits, generated=False):
+        """hits: (file, detail)."""
+        rows = [["doi", "title", file, "column", 200, "gen", detail, ""] for file, detail in hits]
+        scan.judge(rows, generated)
+        return [row[-1] for row in rows]
+
+    def test_two_full_columns_of_one_file_pass(self):
+        self.assertEqual(self.verdicts(("a", "all 200 rows agree"), ("a", "offset 0, stride 1, 200 of 200 rows agree")),
+                         ["passed", "passed"])
+
+    def test_reasons_for_failing(self):
+        one = "failed: only one matching column in the file"
+        part = "failed: not every row matches"
+        self.assertEqual(self.verdicts(("a", "all 200 rows agree")), [one])
+        self.assertEqual(self.verdicts(("a", "all 200 rows agree"), ("b", "all 200 rows agree")), [one, one])
+        self.assertEqual(self.verdicts(("a", "199 of 200 rows agree"), ("a", "first 150 rows agree in order")),
+                         [part, part])
+        self.assertEqual(self.verdicts(("a", "all 200 rows agree"), ("a", "all 200 rows agree"), generated=True),
+                         ["failed: says the data is synthetic or simulated"] * 2)
 
 if __name__ == "__main__":
     unittest.main()

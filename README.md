@@ -3,7 +3,7 @@
 Some public datasets about patients or study participants have columns that match, row for row, what a random number
 generator gives from a common seed. This repo rebuilds the ones below and keeps checking more.
 
-Found with Claude Code. The two datasets below were also checked with
+Found with Claude Code. The two datasets written up below were also checked with
 [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector) from the Metascience
 Observatory, which is the broader tool for this.
 
@@ -31,7 +31,16 @@ A PLOS One paper analyzes the file as real patient records. ([source](https://do
 
 ### From the scan
 
-2,639 datasets and 427,121 columns checked as of 2026-12-30; 284 of the datasets could not be checked in full. Besides any above, datasets with a hit waiting for review: 12 (listed in hits.csv).
+2,639 datasets and 427,121 columns checked as of 2026-12-30; 284 of the datasets could not be checked in full. Besides any above, 6 passed the checks below and are listed here, and 6 had a hit that did not (every hit is in hits.csv). The code made this list; nobody has read these datasets.
+
+| Dataset | Matching columns | Rows | Generator |
+| --- | --- | --- | --- |
+| [Effect of Acute Isometric Handgrip Exercise on Working Memory Performance in Young Adults.](https://doi.org/10.17632/fvd5r5w7f8.4) | post\_heart\_rate\_bpm, systolic\_BP\_mmHg, diastolic\_BP\_mmHg | 98 | numpy RandomState normal, seed 42 |
+| [Survey Data on AI Access, Training, Perceptions, Usage Intentions, and Critical-Thinking Activities among Vietnamese University Students](https://doi.org/10.17632/kt5md32wd4.1) | Year, FRQ, TRN, POL | 1195 | numpy RandomState uniform weighted choice, seed 1234 |
+| [Generative AI Tool Usage, Preferences and Trust Among College Students](https://doi.org/10.17632/n3n4wrjzvm.1) | Age\_Group, Year\_of\_Study, Field\_of\_Study, GenAI\_Usage\_Frequency | 960 | numpy default\_rng uniform weighted choice, seed 42 |
+| [Entrepreneurial self-efficacy and innovation capability across experiential, AI-enabled and networked learning in entrepreneurship education](https://doi.org/10.17632/sd8n3t53x9.1) | Gender, Age\_Group, Discipline, AI\_Tool\_Usage | 300 | numpy RandomState uniform weighted choice, seed 123 |
+| [Investigating the effect of vertical visual perspective on unethical consumer behavior](https://doi.org/10.6084/m9.figshare.35231917.v1) | risk\_ca, risk\_pu, reality, clarity, imaginability, gender, educa, ai\_exp, human\_likeness, risk\_caught, risk\_punish | 312 | numpy RandomState randint(2 to 5), seed 123; numpy RandomState randint(2 to 6), seed 123; numpy RandomState randint(4 to 7), seed 123; numpy RandomState randint(5 to 7), seed 123; numpy RandomState uniform weighted choice, seed 123; numpy RandomState randint(3 to 6), seed 2024; numpy RandomState randint(2 to 5), seed 2024; numpy RandomState randint(2 to 6), seed 2024; numpy RandomState uniform weighted choice, seed 2024 |
+| [Spiritual Leadership, Psychological Safety, AI Anxiety and Employee Adaptive Performance: A Two-Wave Survey Dataset.](https://doi.org/10.6084/m9.figshare.35509990.v1) | AGE, GEN, EDU | 195 | numpy RandomState uniform weighted choice, seed 42 |
 
 <!-- /results -->
 
@@ -55,10 +64,13 @@ dataset page into this folder first, then `pip install jupyter matplotlib` and r
 [Figshare](https://figshare.com) whose description mentions patients, participants, students, surveys or the like, newest first, and works back through older
 ones. It reads CSV, text, Excel, SPSS, Stata, SAS and R files, and zips of those. It writes `checked.csv` and `hits.csv`.
 
-A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 98% of them equal to the generator's
-output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone
-doesn't count. This page names a dataset from the scan only after someone replaces `unreviewed` in the `review` column
-of `hits.csv` with what they found (`not a match` keeps it off).
+A hit needs at least 40 rows, 98% of them equal to the generator's output after rounding, and enough distinct values
+that luck is not a workable explanation. High correlation alone doesn't count.
+
+Each hit is checked as soon as it is found, and the result goes in the `review` column of `hits.csv`. It passes when
+every row of the column matches, at least two columns of the same file do, and neither the title nor the description says
+the data is synthetic or simulated. This page names a dataset from the scan only when a hit passed. Those checks are all
+code, so a listed dataset is a lead, not proof. Writing `not a match` in the `review` column keeps a hit off.
 
 It tries common seeds in NumPy and Python's `random`, so no hit doesn't mean a dataset is real. It sends one request at
 a time to each site, and stops with an error if a site refuses.
