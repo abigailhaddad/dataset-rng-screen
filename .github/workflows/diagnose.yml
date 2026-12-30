@@ -1,0 +1,27 @@
+name: Diagnose
+
+on:
+  push:
+    branches: [autofix/reader-crash]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: lists
+          key: lists-2026-53-${{ github.run_id }}
+          restore-keys: lists-2026-53-
+          fail-on-cache-miss: true
+      - run: python diagnose.py || echo "diagnose.py ended with code $?"
