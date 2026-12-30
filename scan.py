@@ -393,11 +393,10 @@ def save(folder, checked, hits):
 def recheck(folder):
     """Download every dataset in hits.csv again, run the same screen and checks, and replace its rows.
 
-    A dataset marked "not a match" is left alone. One that no longer matches keeps its rows and says so.
+    A dataset that no longer matches keeps its rows and says so.
     """
     rows = read_rows(folder / "hits.csv")
-    rejected = {row["doi"] for row in rows if row["review"] == "not a match"}
-    for doi in dict.fromkeys(row["doi"] for row in rows if row["doi"] not in rejected):
+    for doi in dict.fromkeys(row["doi"] for row in rows):
         site = next(site for site in SITES.values() if doi.startswith(site.prefix + "/"))
         record = json.loads(fetch(f"{DATACITE}/{doi}", MAX_LIST_BYTES, LIST_SECONDS))["data"]
         checked, hits = check_dataset(site, parse_record(site, record))

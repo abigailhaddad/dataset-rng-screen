@@ -283,9 +283,9 @@ class ReadmeTests(unittest.TestCase):
         text = self.build(self.pair())[0]
         self.assertTrue(text.startswith("Top\n") and text.endswith("\nBottom\n"))
         self.assertNotIn("old", text)
-        self.assertIn("| 1 of 3: age | 1,200 | NumPy, seed 5 | `python repro_x.py` |", text)
+        self.assertIn("| 1 of 3: age | 1,200 | NumPy, seed 5 |", text)
         self.assertIn("1 datasets and 9 columns scanned as of 2026-01-02", text)
-        self.assertIn("| a\\|b, second | 200 | gen, seed 42 |  |", text)
+        self.assertIn("| a\\|b, second | 200 | gen, seed 42 |", text)
         self.assertEqual(text.count("| Dataset |"), 1)
 
     def test_generators_are_named_once(self):
@@ -300,7 +300,7 @@ class ReadmeTests(unittest.TestCase):
         self.assertIn("a\\|b", text)
 
     def test_only_passed_hits_are_named(self):
-        for review in ("failed: not every row matches", "not a match", "unreviewed"):
+        for review in ("failed: not every row matches", "unreviewed"):
             text = self.build(self.pair(review))[0]
             self.assertNotIn("seed 42", text, review)
             self.assertIn("1 more had a hit that did not pass", text, review)

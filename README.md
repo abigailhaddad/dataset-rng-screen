@@ -15,20 +15,20 @@ This section is written by `build_readme.py` from what the runs found.
 
 <!-- results -->
 
-| Dataset | Matching columns | Rows | Generator | Rebuild it |
-| --- | --- | --- | --- | --- |
-| [Development, Validation and Reliability of Sleep Disability Questionnaire in Individuals with Chronic Low Back Pain: A Data Set](https://doi.org/10.17632/567km2drbn.1) | 5 of 41: age\_years, sex, height\_cm, weight\_kg, bmi\_kg\_m2 | 149 | NumPy RandomState, seed 42 | `python repro_sleep.py` |
-| [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1) | 14 of 17: age, gender, hospital, cancer\_stage, family\_history, smoking\_status, bmi, cholesterol\_level, hypertension, asthma, cirrhosis, other\_cancer, treatment\_type, survived | 1,782 | NumPy RandomState, seed 42 | `python repro_lung.py` |
-| [Effect of Acute Isometric Handgrip Exercise on Working Memory Performance in Young Adults.](https://doi.org/10.17632/fvd5r5w7f8.4) | post\_heart\_rate\_bpm, systolic\_BP\_mmHg, diastolic\_BP\_mmHg | 98 | numpy RandomState normal, seed 42 |  |
-| [Survey Data on AI Access, Training, Perceptions, Usage Intentions, and Critical-Thinking Activities among Vietnamese University Students](https://doi.org/10.17632/kt5md32wd4.1) | Year, FRQ, TRN, POL | 1,195 | numpy RandomState uniform weighted choice, seed 1234 |  |
-| [Generative AI Tool Usage, Preferences and Trust Among College Students](https://doi.org/10.17632/n3n4wrjzvm.1) | Age\_Group, Year\_of\_Study, Field\_of\_Study, GenAI\_Usage\_Frequency | 960 | numpy default\_rng uniform weighted choice, seed 42 |  |
-| [Entrepreneurial self-efficacy and innovation capability across experiential, AI-enabled and networked learning in entrepreneurship education](https://doi.org/10.17632/sd8n3t53x9.1) | Gender, Age\_Group, Discipline, AI\_Tool\_Usage | 300 | numpy RandomState uniform weighted choice, seed 123 |  |
-| [Investigating the effect of vertical visual perspective on unethical consumer behavior](https://doi.org/10.6084/m9.figshare.35231917.v1) | risk\_ca, risk\_pu, reality, clarity, imaginability, gender, educa, ai\_exp, human\_likeness, risk\_caught, risk\_punish | 312 | numpy RandomState randint; numpy RandomState uniform weighted choice, seed 123 and 2024 |  |
-| [Spiritual Leadership, Psychological Safety, AI Anxiety and Employee Adaptive Performance: A Two-Wave Survey Dataset.](https://doi.org/10.6084/m9.figshare.35509990.v1) | AGE, GEN, EDU | 195 | numpy RandomState uniform weighted choice, seed 42 |  |
+| Dataset | Matching columns | Rows | Generator |
+| --- | --- | --- | --- |
+| [Development, Validation and Reliability of Sleep Disability Questionnaire in Individuals with Chronic Low Back Pain: A Data Set](https://doi.org/10.17632/567km2drbn.1) | 5 of 41: age\_years, sex, height\_cm, weight\_kg, bmi\_kg\_m2 | 149 | NumPy RandomState, seed 42 |
+| [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1) | 14 of 17: age, gender, hospital, cancer\_stage, family\_history, smoking\_status, bmi, cholesterol\_level, hypertension, asthma, cirrhosis, other\_cancer, treatment\_type, survived | 1,782 | NumPy RandomState, seed 42 |
+| [Effect of Acute Isometric Handgrip Exercise on Working Memory Performance in Young Adults.](https://doi.org/10.17632/fvd5r5w7f8.4) | post\_heart\_rate\_bpm, systolic\_BP\_mmHg, diastolic\_BP\_mmHg | 98 | numpy RandomState normal, seed 42 |
+| [Survey Data on AI Access, Training, Perceptions, Usage Intentions, and Critical-Thinking Activities among Vietnamese University Students](https://doi.org/10.17632/kt5md32wd4.1) | Year, FRQ, TRN, POL | 1,195 | numpy RandomState uniform weighted choice, seed 1234 |
+| [Generative AI Tool Usage, Preferences and Trust Among College Students](https://doi.org/10.17632/n3n4wrjzvm.1) | Age\_Group, Year\_of\_Study, Field\_of\_Study, GenAI\_Usage\_Frequency | 960 | numpy default\_rng uniform weighted choice, seed 42 |
+| [Entrepreneurial self-efficacy and innovation capability across experiential, AI-enabled and networked learning in entrepreneurship education](https://doi.org/10.17632/sd8n3t53x9.1) | Gender, Age\_Group, Discipline, AI\_Tool\_Usage | 300 | numpy RandomState uniform weighted choice, seed 123 |
+| [Investigating the effect of vertical visual perspective on unethical consumer behavior](https://doi.org/10.6084/m9.figshare.35231917.v1) | risk\_ca, risk\_pu, reality, clarity, imaginability, gender, educa, ai\_exp, human\_likeness, risk\_caught, risk\_punish | 312 | numpy RandomState randint; numpy RandomState uniform weighted choice, seed 123 and 2024 |
+| [Spiritual Leadership, Psychological Safety, AI Anxiety and Employee Adaptive Performance: A Two-Wave Survey Dataset.](https://doi.org/10.6084/m9.figshare.35509990.v1) | AGE, GEN, EDU | 195 | numpy RandomState uniform weighted choice, seed 42 |
 
 [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1): A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
-2,936 datasets and 484,927 columns scanned as of 2026-12-30; 335 of the datasets could not be checked in full. 6 more had a hit that did not pass the checks below (every hit is in hits.csv). Datasets with no script were listed by the code, and nobody has read them.
+2,936 datasets and 484,927 columns scanned as of 2026-12-30; 335 of the datasets could not be checked in full. 6 more had a hit that did not pass the checks below (every hit is in hits.csv).
 
 <!-- /results -->
 
@@ -58,7 +58,7 @@ that luck is not a workable explanation. High correlation alone doesn't count.
 Each hit is checked as soon as it is found, and the result goes in the `review` column of `hits.csv`. It passes when
 every row of the column matches, at least two columns of the same file do, and neither the title nor the description says
 the data is synthetic or simulated. This page names a dataset from the scan only when a hit passed. Those checks are all
-code, so a listed dataset is a lead, not proof. Writing `not a match` in the `review` column keeps a hit off.
+code. `python scan.py --recheck` downloads every dataset in `hits.csv` and checks it again.
 
 It tries common seeds in NumPy and Python's `random`, so no hit doesn't mean a dataset is real. It sends one request at
 a time to each site, and stops with an error if a site refuses.

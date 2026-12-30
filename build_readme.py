@@ -18,7 +18,7 @@ START, END = "<!-- results -->", "<!-- /results -->"
 PASSED = "passed"
 TAG = re.compile(r"</?[a-zA-Z]+>")   # some titles hold HTML tags
 SEED = re.compile(r"(?:\(\d+ to \d+\))?, seed (\d+)$")
-HEADER = ["Dataset", "Matching columns", "Rows", "Generator", "Rebuild it"]
+HEADER = ["Dataset", "Matching columns", "Rows", "Generator"]
 
 
 def read_json(path):
@@ -55,7 +55,7 @@ def rebuilt_row(doi, result):
     full = [column for column, count in result["matches"].items() if count == result["rows"]]
     return [dataset_link(result["title"], doi),
             f"{len(full)} of {result['columns']}: " + ", ".join(map(plain, full)), f"{result['rows']:,}",
-            f"{plain(result['generator'])}, seed {result['seed']}", f"`python {result['script']}`"]
+            f"{plain(result['generator'])}, seed {result['seed']}"]
 
 
 def listed_datasets(hits):
@@ -77,7 +77,7 @@ def generator_names(generators):
 def scanned_row(doi, rows):
     columns = list(dict.fromkeys(row["column"] for row in rows))
     return [dataset_link(rows[0]["title"], doi), plain(", ".join(columns)),
-            f"{max(int(row['rows']) for row in rows):,}", plain(generator_names([row["generator"] for row in rows])), ""]
+            f"{max(int(row['rows']) for row in rows):,}", plain(generator_names([row["generator"] for row in rows]))]
 
 
 def results_text(results, links, checked, hits):
@@ -97,7 +97,7 @@ def results_text(results, links, checked, hits):
         lines += ["", f"{len(datasets):,} datasets and {columns:,} columns scanned as of "
                       f"{max(row['date'] for row in checked)}; {len(datasets - complete):,} of the datasets could not "
                       f"be checked in full. {len(others):,} more had a hit that did not pass the checks below (every "
-                      "hit is in hits.csv). Datasets with no script were listed by the code, and nobody has read them."]
+                      "hit is in hits.csv)."]
     return "\n".join(lines)
 
 
