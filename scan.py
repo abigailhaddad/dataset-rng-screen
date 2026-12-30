@@ -6,6 +6,7 @@ Stops with an error as soon as a site refuses (403 or 429).
 
 Run:  python scan.py --site mendeley --datasets 10
       python scan.py --site zenodo --minutes 320
+      python scan.py --site figshare --minutes 320
 
 The scheduled job lists the datasets of all sites first, one site after the other, because they share DataCite:
       python scan.py --site zenodo --save-list lists
@@ -39,16 +40,17 @@ HITS_FIELDS = ["doi", "title", "file", "column", "rows", "generator", "detail", 
 DATACITE = "https://api.datacite.org/dois"
 MENDELEY = "https://data.mendeley.com/public-api/datasets"
 ZENODO = "https://zenodo.org"
+FIGSHARE = "https://api.figshare.com/v2/articles"
 PAGE_SIZE = 1000
 LIST_LENGTH = 4000   # more than one run gets through
 SECONDS_BETWEEN_REQUESTS = 2.5
 SECONDS_BETWEEN_REQUESTS_TO = {"zenodo.org": 10}   # from its robots.txt
 SECONDS_PER_FILE = 240
 MAX_LIST_BYTES = 100_000_000
-MAX_FILE_BYTES = 10_000_000
-MAX_FILES = 10
-MAX_FOLDERS = 10
-MAX_COLUMNS = 60
+MAX_FILE_BYTES = 50_000_000
+MAX_FILES = 50
+MAX_FOLDERS = 50
+MAX_COLUMNS = 500
 MAX_FAILURES_IN_A_ROW = 5
 NOT_DATA = re.compile(r"read.?me|codebook|dictionary", re.I)
 SAYS_GENERATED = re.compile(r"synthetic|simulat", re.I)
@@ -207,8 +209,23 @@ def zenodo_files(dataset):
     return [(f["key"], f["size"], f["links"]["content"]) for f in answer["entries"]], False
 
 
+def figshare_doi(doi, related):
+    """The DOI without a version number stands for all versions, so it is passed over."""
+    found = re.fullmatch(r"10\.6084/m9\.figshare\.(\d+)\.v(\d+)", doi)
+    return found and (found[1], int(found[2]))
+
+
+def figshare_files(dataset):
+    """An embargoed or confidential record lists no files. A link to another site is not followed."""
+    record = json.loads(fetch(f"{FIGSHARE}/{dataset.id}/versions/{dataset.version}", MAX_LIST_BYTES))
+    if record["is_embargoed"] or record["is_confidential"]:
+        raise Unexpected("files not open")
+    return [(f["name"], f["size"], f["download_url"]) for f in record["files"] if not f["is_link_only"]], False
+
+
 SITES = {"mendeley": Site("10.17632", mendeley_doi, mendeley_files),
-         "zenodo": Site("10.5281", zenodo_doi, zenodo_files)}
+         "zenodo": Site("10.5281", zenodo_doi, zenodo_files),
+         "figshare": Site("10.6084", figshare_doi, figshare_files)}
 
 
 def choose_files(files):
@@ -242,14 +259,15 @@ def screen_file(name, content, seconds=SECONDS_PER_FILE):
                 sheets = read_tables(name, content)
             except Exception:   # damaged, password protected or mislabelled files are common
                 return FileResult(0, [], "file could not be read")
-            for table in sheets.values():
+            for sheet, table in sheets.items():
                 if table.shape[1] > MAX_COLUMNS:
                     problem = "more columns than the limit"
                 for i in range(min(table.shape[1], MAX_COLUMNS)):
                     match = find_match(table.iloc[:, i])
+                    where = f"{sheet}: " if name.lower().endswith(".zip") else ""
                     columns += 1
                     if match:
-                        hits.append((str(table.columns[i]), len(table), match))
+                        hits.append((f"{where}{table.columns[i]}", len(table), match))
     except TimeUp:
         problem = "timeout"
     except Exception as error:   # a fault in the detector: finish the other datasets, then fail the job

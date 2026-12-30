@@ -1,14 +1,18 @@
 """Run with: python -m unittest -v   (uses no network)"""
+import io
 import json
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
 
 import numpy as np
 import pandas as pd
+import pyreadr
+import pyreadstat
 
 import build_readme
 import merge
@@ -55,7 +59,7 @@ class ScanTests(unittest.TestCase):
 
     def test_hit_is_written(self):
         self.patch("fetch", lambda url, limit: generated_csv())
-        files = [("data.csv", 5000, "https://x/data"), ("old.xls", 10, "https://x/old")]
+        files = [("data.csv", 5000, "https://x/data"), ("old.ods", 10, "https://x/old")]
         self.assertEqual(self.run_scan([DATASET], files), [])
         checked, hits = self.rows("checked.csv"), self.rows("hits.csv")
         self.assertEqual(len(checked), 1)
@@ -131,6 +135,37 @@ class ScanTests(unittest.TestCase):
                 self.assertRaises(scan.Unexpected, scan.zenodo_files, dataset)
             self.assertEqual(answer.call_count, calls)
 
+    def test_every_file_type_is_read(self):
+        table = pd.DataFrame({"age": np.random.RandomState(42).randint(20, 90, 200)})
+        written = {"a.sav": lambda path: pyreadstat.write_sav(table, path),
+                   "a.por": lambda path: pyreadstat.write_por(table, path),
+                   "a.rdata": lambda path: pyreadr.write_rdata(path, table, df_name="d"),
+                   "a.rds": lambda path: pyreadr.write_rds(path, table),
+                   "a.dta": lambda path: table.to_stata(path, write_index=False),
+                   "a.csv": lambda path: table.to_csv(path, index=False)}
+        zipped = io.BytesIO()
+        with zipfile.ZipFile(zipped, "w") as archive:
+            for name, write in written.items():
+                path = self.folder / name
+                write(str(path))
+                result = scan.screen_file(name, path.read_bytes())
+                self.assertEqual((result.columns, len(result.hits), result.problem), (1, 1, None), name)
+                archive.writestr(f"sub/{name}", path.read_bytes())
+        result = scan.screen_file("all.zip", zipped.getvalue())
+        self.assertEqual((result.columns, len(result.hits), result.problem), (6, 6, None))
+        self.assertTrue(result.hits[0][0].startswith("sub/a.sav: "))
+
+    def test_figshare_files_and_versions(self):
+        self.assertEqual(scan.figshare_doi("10.6084/m9.figshare.12.v3", []), ("12", 3))
+        self.assertIsNone(scan.figshare_doi("10.6084/m9.figshare.12", []))
+        dataset = scan.Dataset("10.6084/m9.figshare.12.v3", "12", 3, "t", "patients")
+        entry = {"name": "a.csv", "size": 5, "download_url": "https://x/a", "is_link_only": False}
+        record = {"is_embargoed": False, "is_confidential": False, "files": [entry, {**entry, "is_link_only": True}]}
+        self.patch("fetch", lambda url, limit: json.dumps(record).encode())
+        self.assertEqual(scan.figshare_files(dataset), ([("a.csv", 5, "https://x/a")], False))
+        record["is_embargoed"] = True
+        self.assertRaises(scan.Unexpected, scan.figshare_files, dataset)
+
     def test_saved_list_comes_back_the_same(self):
         self.patch("HERE", self.folder)
         self.patch("new_datasets", lambda site, checked: iter([DATASET] * 5))
@@ -147,12 +182,16 @@ class ScanTests(unittest.TestCase):
             source = self.folder / "results" / site
             source.mkdir(parents=True)
             scan.save(source, [[doi, "2026-01-03", 1, 9, "checked"]], [hit(doi)])
+        again = self.folder / "results" / "again"
+        again.mkdir()
+        scan.save(again, [["10.17632/abc.3", "2026-01-03", 1, 9, "checked"]], [hit("10.17632/abc.2")])
         for _ in range(2):
             merge.merge(self.folder / "results", self.folder)
         for name, old in zip(("checked.csv", "hits.csv"), before):
             self.assertTrue((self.folder / name).read_text().startswith(old))
             self.assertEqual([row["doi"] for row in self.rows(name)],
-                             ["10.17632/abc.2", "10.17632/new.1", "10.5281/zenodo.9"])
+                             ["10.17632/abc.2", *(["10.17632/abc.3"] if name == "checked.csv" else []),
+                              "10.17632/new.1", "10.5281/zenodo.9"])
         self.assertEqual({row["title"] for row in self.rows("hits.csv")}, {"'=t"})
 
     def test_cells_are_one_safe_line(self):

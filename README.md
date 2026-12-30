@@ -51,9 +51,9 @@ dataset page into this folder first, then `pip install jupyter matplotlib` and r
 
 ## The scan
 
-`scan.py` lists datasets in [Mendeley Data](https://data.mendeley.com) and [Zenodo](https://zenodo.org) whose
-description mentions patients, participants, students, surveys or the like, newest first, and works back through older
-ones. It writes `checked.csv` and `hits.csv`.
+`scan.py` lists datasets in [Mendeley Data](https://data.mendeley.com), [Zenodo](https://zenodo.org) and
+[Figshare](https://figshare.com) whose description mentions patients, participants, students, surveys or the like, newest first, and works back through older
+ones. It reads CSV, text, Excel, SPSS, Stata, SAS and R files, and zips of those. It writes `checked.csv` and `hits.csv`.
 
 A hit is a lead that nobody has reviewed, not proof. It needs at least 40 rows, 98% of them equal to the generator's
 output after rounding, and enough distinct values that luck is not a workable explanation. High correlation alone
