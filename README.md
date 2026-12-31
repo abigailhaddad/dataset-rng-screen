@@ -27,10 +27,15 @@ This section is written by `build_readme.py` from what the runs found.
 | [Spiritual Leadership, Psychological Safety, AI Anxiety and Employee Adaptive Performance: A Two-Wave Survey Dataset.](https://doi.org/10.6084/m9.figshare.35509990.v1) | AGE, GEN, EDU | 195 | numpy RandomState uniform weighted choice, seed 42 |
 | [Digital financial literacy and financial resilience among gastronomic entrepreneurs in the Chiclayo district, Peru](https://doi.org/10.6084/m9.figshare.33312225.v2) | dataset\_respuestas\_sin\_identificadores.csv: age\_category, dataset\_respuestas\_sin\_identificadores.csv: gender, dataset\_respuestas\_sin\_identificadores.csv: education, dataset\_respuestas\_sin\_identificadores.csv: business\_tenure, dataset\_respuestas\_sin\_identificadores.csv: formality, dataset\_respuestas\_sin\_identificadores.csv: age\_code, dataset\_respuestas\_sin\_identificadores.csv: gender\_code, dataset\_respuestas\_sin\_identificadores.csv: education\_code, dataset\_respuestas\_sin\_identificadores.csv: tenure\_code, dataset\_respuestas\_sin\_identificadores.csv: formality\_code | 179 | numpy RandomState uniform weighted choice, seed 42 |
 | [Deep learning-based visual feature recognition for chronic diabetic foot ulcers: source data and analysis code](https://doi.org/10.6084/m9.figshare.34922664.v1) | Camera\_Model, Distance\_cm, BMI, SBP\_mmHg, DBP\_mmHg | 1,129 | numpy default\_rng uniform weighted choice; numpy default\_rng uniform; numpy default\_rng normal, seed 42 |
+| [Dataset](https://doi.org/10.6084/m9.figshare.34295775.v1) | Age, Farm\_Size, Cooperative\_Membership, Government\_Programs | 374 | numpy RandomState randint; numpy RandomState uniform; numpy RandomState randint choice of 2, seed 42 |
+| [AI evaluative judgement](https://doi.org/10.6084/m9.figshare.33512452.v1) | Q6, Q9 | 1,264 | numpy RandomState uniform weighted choice, seed 42 |
+| [Uganda CBC vs Old Curriculum: Student Performance Dataset (2023-2025)](https://doi.org/10.17632/vm8v7f8ygy.1) | district, school\_type, curriculum, class\_level, exam\_year, subject, gender, teaching\_method | 500 | numpy RandomState randint choice of 6; numpy RandomState randint choice of 2; numpy RandomState randint; numpy RandomState randint choice of 7, seed 42 |
+| [Instagram Political Engagement Among Indian Gen Z: Survey Dataset (Tier 1 Cities of South India)](https://doi.org/10.17632/x58khyw3tf.1) | City, Gender, Age, Household\_Income, Instagram\_Daily\_Usage | 600 | numpy RandomState uniform weighted choice; numpy RandomState normal, seed 42 |
+| [AI EVALUATIVE JUDGEMENT](https://doi.org/10.17632/yrpbchvy5f.1) | Q6, Q9 | 1,264 | numpy RandomState uniform weighted choice, seed 42 |
 
 [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1): A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
-4,610 datasets and 777,280 columns scanned as of 2026-12-30; 576 of the datasets could not be checked in full. 8 more had a hit that did not pass the checks below (every hit is in hits.csv).
+6,674 datasets and 1,036,786 columns scanned as of 2026-12-31; 850 of the datasets could not be checked in full. 11 more had a hit that did not pass the checks below (every hit is in hits.csv).
 
 <!-- /results -->
 
