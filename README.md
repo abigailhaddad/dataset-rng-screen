@@ -32,10 +32,16 @@ This section is written by `build_readme.py` from what the runs found.
 | [Uganda CBC vs Old Curriculum: Student Performance Dataset (2023-2025)](https://doi.org/10.17632/vm8v7f8ygy.1) | district, school\_type, curriculum, class\_level, exam\_year, subject, gender, teaching\_method | 500 | numpy RandomState randint choice of 6; numpy RandomState randint choice of 2; numpy RandomState randint; numpy RandomState randint choice of 7, seed 42 |
 | [Instagram Political Engagement Among Indian Gen Z: Survey Dataset (Tier 1 Cities of South India)](https://doi.org/10.17632/x58khyw3tf.1) | City, Gender, Age, Household\_Income, Instagram\_Daily\_Usage | 600 | numpy RandomState uniform weighted choice; numpy RandomState normal, seed 42 |
 | [AI EVALUATIVE JUDGEMENT](https://doi.org/10.17632/yrpbchvy5f.1) | Q6, Q9 | 1,264 | numpy RandomState uniform weighted choice, seed 42 |
+| [Predictors of Functional Improvement after Transurethral Resection of the Prostate in Men with Detrusor Underactivity and Bladder Outlet Obstruction: A Prospective Cohort Study Dataset](https://doi.org/10.6084/m9.figshare.33399334.v1) | Age years, BMI kg m2, Symptom duration months, Postop Na mmol L, Postop K mmol L | 50 | numpy default\_rng normal, seed 9 |
+| [Excel sheet Of TURP in UAB](https://doi.org/10.6084/m9.figshare.33317877.v1) | Age years, BMI kg m2, Symptom duration months, Postop Na mmol L, Postop K mmol L | 50 | numpy default\_rng normal, seed 9 |
+| [DATA SET](https://doi.org/10.6084/m9.figshare.33273996.v1) | Sex, Age\_Group, Tenure, Sector, Firm\_Size, Formality | 400 | numpy RandomState uniform weighted choice, seed 42 |
+| [Cognitive Assessment Questionnaire Dataset](https://doi.org/10.17632/m2b8563ks5.1) | Distractibility\_Category, False\_Triggering\_Category | 1,399 | numpy RandomState randint choice of 3; numpy RandomState randint choice of 2, seed 42 |
+| [Survey Data on Household Waste Segregation Awareness, Practices, and Challenges in Bangladesh](https://doi.org/10.17632/nn97jtx4xd.1) | Q1\_Familiar, Q2\_Currently\_Separate, Q4\_More\_Likely\_If\_Bins, Q5\_Biggest\_Challenge, Q6\_Bins\_Help\_Identify | 80 | numpy RandomState uniform weighted choice, seed 42 |
+| [From Emotion to Error: How Physiological Arousal Drives Emergency Decision Failure in Virtual Mining](https://doi.org/10.17632/f5v4b473r3.1) | E, M, SPB\_peace, DPB\_peace, HR\_peace, SC\_peace | 1,000 | numpy RandomState uniform weighted choice; numpy RandomState normal, seed 123 and 42 |
 
 [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1): A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
-6,674 datasets and 1,036,786 columns scanned as of 2026-12-31; 850 of the datasets could not be checked in full. 11 more had a hit that did not pass the checks below (every hit is in hits.csv).
+8,375 datasets and 1,473,504 columns scanned as of 2026-12-31; 1,040 of the datasets could not be checked in full. 20 more had a hit that did not pass the checks below (every hit is in hits.csv).
 
 <!-- /results -->
 
