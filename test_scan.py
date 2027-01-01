@@ -121,7 +121,7 @@ class ScanTests(unittest.TestCase):
 
     def test_a_file_that_crashes_the_reader_does_not_stop_the_scan(self):
         self.patch("fetch", lambda url, limit: b"x")
-        with mock.patch.object(pyreadstat, "read_sav", lambda *a, **k: os.kill(os.getpid(), signal.SIGSEGV)):
+        with mock.patch.object(pyreadstat, "read_sav", lambda *a, **k: os.kill(os.getpid(), signal.SIGKILL)):
             self.assertEqual(self.run_scan([DATASET], [("data.sav", 1, "https://x/data")]), [])
         self.assertEqual([row["status"] for row in self.rows("checked.csv")],
                          ["not fully checked: file crashed the reader"])
@@ -135,7 +135,7 @@ class ScanTests(unittest.TestCase):
 
     def test_a_file_that_crashes_the_detector_does_not_stop_the_scan(self):
         self.patch("fetch", lambda url, limit: generated_csv())
-        self.patch("find_match", lambda column: os.kill(os.getpid(), signal.SIGSEGV))
+        self.patch("find_match", lambda column: os.kill(os.getpid(), signal.SIGKILL))
         self.assertEqual(self.run_scan([DATASET], [("data.csv", 5000, "https://x/data")]), [])
         self.assertEqual([row["status"] for row in self.rows("checked.csv")],
                          ["not fully checked: file crashed the reader"])
