@@ -62,10 +62,16 @@ This section is written by `build_readme.py` from what the runs found.
 | [Demographic Profile of HR Professionals in Multinational Organisations (Pakistan)](https://doi.org/10.6084/m9.figshare.31848271.v1) | Sector, Experience\_Years, Position\_Level | 312 | numpy RandomState randint choice of 4; numpy RandomState randint; numpy RandomState randint choice of 3, seed 42 |
 | [Denosumab Demonstrates Superior Bone Mineral Density Gains Compared to Zoledronic Acid in Primary Osteoporosis: A 36-Month Retrospective Analysis — the raw data of this study](https://doi.org/10.6084/m9.figshare.31834045.v1) | BMI（kg/m²）, Ca(mmol/L） | 215 | numpy RandomState normal, seed 88 and 42 |
 | [Digital Capability and Green Innovation as Drivers of Sustainable SME Performance](https://doi.org/10.17632/rbwyfhvb9k.1) | Sector, Firm Age, Employees, Revenue Level, Digital Maturity, Market Scope | 200 | numpy RandomState uniform weighted choice, seed 42 |
+| [Dataset\_Differences in the Intended Use of Artificial Intelligence between Students and Faculty in Higher Education: An Empirical Analysis](https://doi.org/10.6084/m9.figshare.31282147.v1) | Gender, Discipline | 450 | numpy RandomState uniform weighted choice, seed 42 |
+| [Sustainability Assessment of Festival Events](https://doi.org/10.6084/m9.figshare.31223821.v1) | Gender, Age, Education, Prior\_Experience, Travel\_Distance | 500 | numpy RandomState uniform weighted choice, seed 42 |
+| [Data for: The impact of operations planning on organizational performance](https://doi.org/10.6084/m9.figshare.31136410.v1) | Gender, Age, Work Experience, Unnamed: 0, Unnamed: 1, Unnamed: 3 | 404 | numpy RandomState uniform weighted choice, seed 42 |
+| [Explainable AI-Driven Recommendation Systems](https://doi.org/10.17632/bprz9r8f8v.1) | Gender, Age, Frequency, Education | 99 | numpy RandomState randint choice of 2; numpy RandomState randint, seed 42 |
+| [Timing and Surgical Strategies for Reconstruction of Iatrogenic Bile Duct Injury Following Cholecystectomy: A Retrospective Cohort Study](https://doi.org/10.17632/w3gzsytfsb.2) | Strasberg\_Classification, Diagnosis\_Timing | 54 | numpy RandomState uniform weighted choice, seed 42 |
+| [Neurodiversity in Educational Settings: Anonymized Trait-Level Dataset of Neurodivergent Cognitive and Behavioral Profiles (Ages 10–18)](https://doi.org/10.17632/22mw357f2y.1) | age, gender, education\_level, social\_communication, sensory\_processing, attention\_regulation, executive\_functioning, emotional\_regulation, cognitive\_flexibility, routine\_adherence, social\_anxiety, empathy\_expression, motor\_coordination, transition\_difficulty, special\_interests | 420 | numpy RandomState randint; numpy RandomState uniform weighted choice, seed 123 |
 
 [A Multi-Hospital Clinical Dataset for Lung Cancer Mortality and Survival Analysis in Dhaka, Bangladesh](https://doi.org/10.17632/wzzxjs8gww.1): A PLOS One paper analyzes the file as real patient records. ([source](https://doi.org/10.1371/journal.pone.0359406))
 
-14,910 datasets and 2,050,901 columns scanned as of 2027-01-01; 1,791 of the datasets could not be checked in full. 32 more had a hit that did not pass the checks below (every hit is in hits.csv).
+17,249 datasets and 2,238,914 columns scanned as of 2027-01-01; 2,147 of the datasets could not be checked in full. 36 more had a hit that did not pass the checks below (every hit is in hits.csv).
 
 <!-- /results -->
 
