@@ -95,7 +95,7 @@ dataset page into this folder first, then `pip install jupyter matplotlib` and r
 [Figshare](https://figshare.com) whose description mentions patients, participants, students, surveys or the like, newest first, and works back through older
 ones. It reads CSV, text, Excel, SPSS, Stata, SAS and R files, and zips of those. It writes `checked.csv` and `hits.csv`.
 
-Once a day `notify.py` opens an issue listing any new matches and assigns it to the repository owner. `sent.txt` holds
+Once a day `notify.py` opens an issue listing any new matches and mentions the repository owner. `sent.txt` holds
 the ones already sent.
 
 A hit needs at least 40 rows, 98% of them equal to the generator's output after rounding, and enough distinct values

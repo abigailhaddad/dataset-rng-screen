@@ -1,4 +1,4 @@
-"""Open a GitHub issue that lists the matches not yet sent, and assign it to the owner, who gets it by email.
+"""Open a GitHub issue that lists the matches not yet sent, and mentions the owner, who gets it by email.
 
 sent.txt    the DOIs already sent, one per line
 
@@ -34,8 +34,7 @@ def issue_body(rows, checked):
 
 
 def open_issue(title, body):
-    subprocess.run(["gh", "issue", "create", "--title", title, "--body-file", "-",
-                    "--assignee", os.environ["GITHUB_REPOSITORY_OWNER"]],
+    subprocess.run(["gh", "issue", "create", "--title", title, "--body-file", "-"],
                    input=body, text=True, check=True)
 
 
@@ -48,7 +47,9 @@ def notify(folder):
     today = datetime.now(ZoneInfo("America/New_York")).date()
     # A zero-width space after "@" keeps text from a dataset from mentioning a GitHub account.
     body = issue_body(list(new.values()), read_csv(folder / "checked.csv")).replace("@", "@\u200b")
-    open_issue(f"{len(new)} new datasets a random number generator can reproduce, {today}", body)
+    # A mention puts the whole issue in the email. An assignment sends only a line saying it was assigned.
+    open_issue(f"{len(new)} new datasets a random number generator can reproduce, {today}",
+               f"@{os.environ['GITHUB_REPOSITORY_OWNER']}\n\n{body}")
     with open(SENT, "a", encoding="utf-8") as handle:
         handle.writelines(f"{doi}\n" for doi in new)
 
