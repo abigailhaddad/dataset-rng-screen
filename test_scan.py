@@ -78,6 +78,23 @@ class ScanTests(unittest.TestCase):
             self.assertEqual((self.folder / "checked.csv").exists(), code == 403)
         self.assertEqual([row["status"] for row in self.rows("checked.csv")], ["refused"])
 
+    def test_records_the_site_cannot_give_are_recorded_and_do_not_end_the_run(self):
+        datasets = [DATASET._replace(doi=f"10.17632/abc{i}.1") for i in range(scan.MAX_FAILURES_IN_A_ROW + 1)]
+        for code in (404, 410, 422):
+            (self.folder / "checked.csv").unlink(missing_ok=True)
+            with mock.patch("urllib.request.urlopen", side_effect=HTTPError("https://x/", code, "no", {}, None)):
+                self.assertEqual(self.run_scan(datasets), [])
+            self.assertEqual({row["status"] for row in self.rows("checked.csv")},
+                             {f"not fully checked: data.mendeley.com answered {code}"})
+            self.assertEqual(len(self.rows("checked.csv")), len(datasets))
+
+    def test_faults_of_the_site_are_not_recorded(self):
+        datasets = [DATASET._replace(doi=f"10.17632/abc{i}.1") for i in range(scan.MAX_FAILURES_IN_A_ROW + 1)]
+        with mock.patch("urllib.request.urlopen", side_effect=HTTPError("https://x/", 502, "no", {}, None)), \
+                self.assertRaises(SystemExit):
+            self.run_scan(datasets)
+        self.assertEqual(self.rows("checked.csv"), [])
+
     def test_files_in_folders_are_listed(self):
         def answer(url, limit):
             if url.endswith("/abc/folders/2"):

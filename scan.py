@@ -115,7 +115,7 @@ def fetch(url, max_bytes, timeout=60):
     except urllib.error.HTTPError as error:
         if error.code in (403, 429):
             raise Refused(urllib.parse.urlparse(error.url or url).netloc, error.code) from error
-        if error.code in (404, 410):
+        if error.code in (404, 410, 422):   # a deleted record (Zenodo's list answers 422). Tried again, it would end every run.
             raise Unexpected(f"{host} answered {error.code}") from error
         raise
     finally:
