@@ -112,7 +112,14 @@ jobs:
       - env:
           MINUTES: ${{ inputs.minutes || '320' }}
           SITE: ${{ matrix.site }}
-        run: python scan.py --site "$SITE" --use-list lists --results "results/$SITE" --minutes "$MINUTES"
+        run: python scan.py --site "$SITE" --use-list lists --results "results/$SITE" --minutes "$MINUTES" --private private
+      # Repeated rows need a person to look at them first, so they go to a private repository. The log and the artifacts
+      # of this repository are public: never print them or upload the folder "private".
+      - if: always() && hashFiles('private/repeats.csv') != ''
+        env:
+          GH_TOKEN: ${{ secrets.REPEATS_TOKEN }}
+          REPEATS_REPO: ${{ secrets.REPEATS_REPO }}
+        run: python send_repeats.py private/repeats.csv
       # Keeps what was checked even when the scan stopped with an error. The job still shows as failed.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()

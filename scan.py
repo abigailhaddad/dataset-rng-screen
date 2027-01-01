@@ -31,10 +31,12 @@ from http.client import HTTPException
 from pathlib import Path
 
 from detector import find_match
+from repeats import find_runs
 from tables import READABLE_TYPES, UNREADABLE_TYPES, Crashed, read_tables, run_apart
 
 HERE = Path(__file__).resolve().parent
 CHECKED_FIELDS = ["doi", "date", "files", "columns", "status"]
+REPEATS_FIELDS = ["doi", "title", "file", "sheet", "rows", "copied", "length", "first", "again"]
 HITS_FIELDS = ["doi", "title", "file", "column", "rows", "generator", "detail", "review"]
 
 DATACITE = "https://api.datacite.org/dois"
@@ -310,6 +312,21 @@ def screen_apart(name, content):
         return FileResult(0, [], "file crashed the reader")
 
 
+def repeats_in_file(name, content, seconds=SECONDS_PER_FILE):
+    """(sheet, Runs) of each table that holds a copied run of rows."""
+    with time_limit(seconds):
+        found = [(sheet, find_runs(table.iloc[:, :MAX_COLUMNS])) for sheet, table in read_tables(name, content).items()]
+    return [(sheet, runs) for sheet, runs in found if runs and runs.copied]
+
+
+def repeats_apart(name, content):
+    """repeats_in_file in its own process. None if it failed, which must not change what the scan itself reports."""
+    try:
+        return run_apart(repeats_in_file, name, content)
+    except (Crashed, ValueError):
+        return None
+
+
 def status_of(files, problems):
     if "timeout" in problems:
         return "timeout"
@@ -351,8 +368,8 @@ def notes_text(files):
     return " ".join(fetch(link, MAX_NOTES_BYTES).decode("utf-8", "replace") for _, _, link in notes[:MAX_NOTES])
 
 
-def check_dataset(site, dataset):
-    """Returns the row for checked.csv and the rows for hits.csv."""
+def check_dataset(site, dataset, repeats=None):
+    """Returns the row for checked.csv and the rows for hits.csv. Rows for repeats.csv are added to the list repeats."""
     doi = dataset.doi
     files, more_folders = site.list_files(dataset)
     chosen, problems = choose_files(files)
@@ -360,7 +377,10 @@ def check_dataset(site, dataset):
     note = "; description mentions synthetic or simulated" if says_generated(dataset) else ""
     columns, hits = 0, []
     for name, _, link in chosen:
-        result = screen_apart(name, fetch(link, MAX_FILE_BYTES))
+        content = fetch(link, MAX_FILE_BYTES)
+        result = screen_apart(name, content)
+        if repeats is not None:
+            repeats += [[doi, dataset.title, name, sheet, *runs] for sheet, runs in repeats_apart(name, content) or []]
         columns += result.columns
         problems += [result.problem] if result.problem else []
         hits += [[doi, dataset.title, name, column, rows, match.generator, match.detail + note, ""]
@@ -461,16 +481,21 @@ def read_list(folder, name):
 
 # ---- the run ----
 
-def run(site, datasets, folder, minutes, limit):
-    """Check datasets until the time or the limit is used up. Returns a list of things that went wrong."""
+def run(site, datasets, folder, minutes, limit, private=None):
+    """Check datasets until the time or the limit is used up. Returns a list of things that went wrong.
+
+    private: a folder for repeats.csv. What is in it has not been looked at by a person, so it is never printed: the log
+    of a run is public.
+    """
     end = time.monotonic() + minutes * 60
     wrong, done, failures, unfetched = [], 0, 0, 0
     for dataset in datasets:
         if time.monotonic() > end or done == limit:
             break
         doi = dataset.doi
+        repeats = None if private is None else []
         try:
-            checked, hits = check_dataset(site, dataset)
+            checked, hits = check_dataset(site, dataset, repeats)
         except Refused as error:
             if error.code == 403:
                 # May be this dataset alone. Recorded so that the next run starts with the next one; delete the row
@@ -487,6 +512,8 @@ def run(site, datasets, folder, minutes, limit):
             if failures == MAX_FAILURES_IN_A_ROW:
                 raise SystemExit(f"stopped: {failures} datasets in a row could not be fetched")
             continue
+        if repeats:
+            append_rows(private / "repeats.csv", REPEATS_FIELDS, repeats)
         save(folder, [checked], hits)
         done, failures = done + 1, 0
         status = checked[-1]
@@ -506,6 +533,7 @@ def main():
     parser.add_argument("--save-list", type=Path, metavar="FOLDER", help="only list the datasets to check")
     parser.add_argument("--use-list", type=Path, metavar="FOLDER", help="check the datasets of a saved list")
     parser.add_argument("--results", type=Path, metavar="FOLDER", default=HERE, help="where to write the CSV files")
+    parser.add_argument("--private", type=Path, metavar="FOLDER", help="also look for repeated rows, and write them here")
     arguments = parser.parse_args()
     if arguments.recheck:
         recheck(HERE)
@@ -515,10 +543,12 @@ def main():
     if arguments.save_list:
         save_list(arguments.save_list, arguments.site)
         return
-    arguments.results.mkdir(parents=True, exist_ok=True)
+    for folder in filter(None, (arguments.results, arguments.private)):
+        folder.mkdir(parents=True, exist_ok=True)
     datasets = read_list(arguments.use_list, arguments.site) if arguments.use_list \
         else new_datasets(SITES[arguments.site], checked_dois(HERE))
-    wrong = run(SITES[arguments.site], datasets, arguments.results, arguments.minutes, arguments.datasets)
+    wrong = run(SITES[arguments.site], datasets, arguments.results, arguments.minutes, arguments.datasets,
+                arguments.private)
     if wrong:
         sys.exit("finished, with problems:\n" + "\n".join(wrong))
 
