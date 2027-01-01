@@ -105,6 +105,11 @@ def read_zip(content):
     return tables
 
 
+def read_sas(content, format):
+    """Without an encoding pandas gives text as bytes, which then fails as UTF-8. latin-1 reads any byte, as in read_text."""
+    return pd.read_sas(io.BytesIO(content), format=format, encoding="latin-1")
+
+
 def read_tables(name, content):
     """Sheet name -> table. The sheet name is empty for files that hold one table."""
     name = name.lower()
@@ -117,7 +122,7 @@ def read_tables(name, content):
     if name.endswith(".xls"):
         return pd.read_excel(io.BytesIO(content), sheet_name=None, nrows=MAX_ROWS, engine="xlrd")
     if name.endswith(".sas7bdat"):
-        return {"": pd.read_sas(io.BytesIO(content), format="sas7bdat").head(MAX_ROWS)}
+        return {"": read_sas(content, "sas7bdat").head(MAX_ROWS)}
     if name.endswith(TEXT_TYPES):
         return {"": read_text(content)}
     if name.endswith(".xlsx"):
@@ -125,5 +130,5 @@ def read_tables(name, content):
     if name.endswith(".dta"):
         return {"": pd.read_stata(io.BytesIO(content), convert_categoricals=False)}
     if name.endswith(".xpt"):
-        return {"": pd.read_sas(io.BytesIO(content), format="xport")}
+        return {"": read_sas(content, "xport")}
     raise ValueError(f"not a type this program reads: {name}")

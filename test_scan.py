@@ -123,6 +123,17 @@ class ScanTests(unittest.TestCase):
         self.assertEqual([row["status"] for row in self.rows("checked.csv")],
                          ["not fully checked: file crashed the reader"])
 
+    def test_sas_text_that_is_not_utf8_is_screened(self):
+        labels = ["\u6211\u7684", "\u5f88\u597d"]
+        table = pd.DataFrame({"answer": ["AAAA", "BBBB"] * 30})
+        path = self.folder / "big5.xpt"
+        pyreadstat.write_xport(table, str(path), file_format_version=5)
+        content = path.read_bytes()
+        for placeholder, label in zip([b"AAAA", b"BBBB"], labels):
+            content = content.replace(placeholder, label.encode("big5"))
+        result = scan.screen_file("big5.xpt", content)
+        self.assertEqual((result.columns, result.problem), (1, None))
+
     def test_detector_fault_is_reported(self):
         self.patch("fetch", lambda url, limit: generated_csv())
         self.patch("find_match", mock.Mock(side_effect=ZeroDivisionError))
